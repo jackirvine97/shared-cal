@@ -1,8 +1,9 @@
 # Infra plan — shared-cal on AWS
 
 Status: **agreed direction, nothing built yet.** Decided: **Aurora DSQL**, region **London
-(`eu-west-2`)**, **no custom domain** (CloudFront's own URLs), **public GitHub repo** with secrets
-kept out of it (see [Public repo, no secrets](#public-repo-no-secrets)).
+(`eu-west-2`)**, **no custom domain** (CloudFront's own URLs), repo stays **private until prd is
+live**, then goes **public** with secrets kept out of it (see
+[Public repo, no secrets](#public-repo-no-secrets)).
 
 ## TL;DR
 
@@ -232,8 +233,13 @@ variable "release" {
 
 ## CI/CD
 
-GitHub Actions, OIDC into AWS (no stored keys). The repo is **public**, so `main` is protected by a
-ruleset and prd deploys need both a version tag (enforced by AWS IAM) and an approval:
+GitHub Actions, OIDC into AWS (no stored keys). The pipeline works in two stages:
+
+- **While the repo is private (GitHub Free):** there are no rulesets, environments or approval
+  buttons, so the prd gate is the **version tag**. AWS IAM only lets `v*` tags assume the prd
+  deploy role.
+- **Once it's public (after go-live):** add the ruleset on `main` and a `prd` environment with a
+  required reviewer on top. The approval step below only exists from then on.
 
 ```mermaid
 flowchart LR
@@ -266,7 +272,7 @@ flowchart LR
   Even if something lands on `main` by mistake, AWS refuses to let it touch prd unless someone
   deliberately creates a version tag.
 
-### Protecting `main` (GitHub ruleset)
+### Protecting `main` (GitHub ruleset, once public)
 
 - Changes land only through pull requests. No direct pushes, force pushes or branch deletion.
 - The `Frontend`, `Backend (sqlite)` and `Backend (postgres)` CI checks must pass before merging.
@@ -330,10 +336,16 @@ wrong password, HttpOnly + Secure + SameSite=Lax cookies, hashed revocable sessi
 2. `infra/bootstrap`: `terraform apply` once, locally. Creates the state and artifacts buckets.
 3. `infra/shared`: OIDC provider and roles. Run locally the first time; CI handles it after that.
 4. Add repo variables `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN_DEV` and
-   `AWS_DEPLOY_ROLE_ARN_PRD` (role ARNs, not secrets), and a `prd` environment with you as the
-   required reviewer.
+   `AWS_DEPLOY_ROLE_ARN_PRD` (role ARNs, not secrets).
 5. Merge → dev deploys. Create the jack and liv logins on dev, try it on your phones, then tag a
    release → prd.
+6. **Once prd is live, go public.** Re-run the history scan for secrets, flip visibility to public,
+   then turn on:
+   - the `main` ruleset (PRs only, the three CI checks required, no force pushes or deletion)
+   - secret scanning + push protection
+   - approval for outside contributors' CI runs
+   - read-only default `GITHUB_TOKEN`
+   - a `prd` environment with you as required reviewer, wired into `deploy.yml`
 
 ## Still to decide
 
