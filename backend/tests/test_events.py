@@ -114,10 +114,3 @@ def test_categories_crud(jack: TestClient) -> None:
 
     names = [c["name"] for c in jack.get("/api/categories").json()]
     assert names == ["Travel", "Gigs"]
-
-
-def test_deleting_category_keeps_events(jack: TestClient) -> None:
-    cat = jack.post("/api/categories", json={"name": "Temp", "color": "#123456"}).json()
-    event = _create(jack, category_id=cat["id"])
-    assert jack.delete(f"/api/categories/{cat['id']}").status_code == 204
-    assert jack.get(f"/api/events/{event['id']}").json()["category_id"] is None

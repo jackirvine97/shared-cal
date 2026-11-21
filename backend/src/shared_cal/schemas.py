@@ -27,6 +27,14 @@ class UserOut(ORMModel):
     color: str
 
 
+class UserPatch(BaseModel):
+    display_name: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+        | None
+    ) = None
+    color: HexColor | None = None
+
+
 # ── Categories ────────────────────────────────────────────────────────────────
 
 
@@ -47,6 +55,27 @@ class CategoryOut(ORMModel):
     name: str
     color: str
     sort_order: int
+    event_count: int = 0
+
+
+class CategoryOrder(BaseModel):
+    ids: list[int] = Field(min_length=1)
+
+
+class CategoryDeleted(BaseModel):
+    """What happened to the deleted category's events. moved_to=None means they're now "Other"."""
+
+    moved_to: int | None
+    moved_event_ids: list[int]
+
+
+class RetagRequest(BaseModel):
+    event_ids: list[int] = Field(min_length=1, max_length=2000)
+    category_id: int | None
+
+
+class RetagResult(BaseModel):
+    updated: int
 
 
 # ── Events ────────────────────────────────────────────────────────────────────

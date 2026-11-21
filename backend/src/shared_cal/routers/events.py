@@ -2,11 +2,12 @@ from collections.abc import Sequence
 from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 
+from shared_cal.db import utcnow
 from shared_cal.deps import DB, AppStorage, CurrentUser
 from shared_cal.models import Category, Event, User
-from shared_cal.schemas import EventIn, EventOut, EventPatch
+from shared_cal.schemas import EventIn, EventOut, EventPatch, RetagRequest, RetagResult
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -45,6 +46,26 @@ def list_events(
         .order_by(Event.start_date, Event.end_date.desc(), Event.id)
     )
     return db.scalars(stmt).all()
+
+
+@router.get("/uncategorised", response_model=list[EventOut])
+def list_uncategorised(db: DB, _: CurrentUser) -> Sequence[Event]:
+    """Every plan in "Other" (no category), across all years — the re-tag queue."""
+    stmt = select(Event).where(Event.category_id.is_(None)).order_by(Event.start_date, Event.id)
+    return db.scalars(stmt).all()
+
+
+@router.post("/retag", response_model=RetagResult)
+def retag_events(body: RetagRequest, db: DB, user: CurrentUser) -> RetagResult:
+    """Give several plans the same category at once (category_id=null moves them to Other)."""
+    _check_references(db, body.category_id, None)
+    result = db.execute(
+        update(Event)
+        .where(Event.id.in_(body.event_ids))
+        .values(category_id=body.category_id, updated_by_id=user.id, updated_at=utcnow())
+    )
+    db.commit()
+    return RetagResult(updated=result.rowcount)
 
 
 @router.post("", response_model=EventOut, status_code=status.HTTP_201_CREATED)
