@@ -30,6 +30,7 @@ DEFAULT_CATEGORIES = [
 ]
 
 DEMO_USERS = [("jack", "Jack", "#3f6fd8"), ("liv", "Liv", "#d4527f")]
+LOGIN_HINT = "Sign in as jack or liv; the password is SHARED_CAL_SEED_PASSWORD in backend/.env"
 
 
 def alembic_config(database_url: str) -> Config:
@@ -108,8 +109,11 @@ def cmd_seed_demo(_: argparse.Namespace) -> None:
     settings = get_settings()
     if settings.env != "local":
         sys.exit("seed-demo only runs with SHARED_CAL_ENV=local")
-    if not settings.seed_password:
-        sys.exit("Set SHARED_CAL_SEED_PASSWORD (see backend/.env.example)")
+    if not settings.seed_password or len(settings.seed_password) < 10:
+        sys.exit(
+            "Set SHARED_CAL_SEED_PASSWORD in backend/.env to 10+ characters "
+            "(./dev.sh generates a random one)"
+        )
 
     cmd_migrate(argparse.Namespace())
     with _session() as db:
@@ -125,6 +129,7 @@ def cmd_seed_demo(_: argparse.Namespace) -> None:
 
         if db.scalar(select(Event.id).limit(1)) is not None:
             print("Demo users ready (events already exist, left untouched).")
+            print(LOGIN_HINT)
             return
 
         cats = {c.name: c.id for c in db.scalars(select(Category))}
@@ -167,6 +172,7 @@ def cmd_seed_demo(_: argparse.Namespace) -> None:
         )
         db.commit()
     print("Demo users and sample events created.")
+    print(LOGIN_HINT)
 
 
 def main() -> None:

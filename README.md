@@ -31,15 +31,15 @@ Prereqs: pyenv with Python 3.13.15, [uv](https://docs.astral.sh/uv/), and Node L
 - API on http://localhost:8000 (docs at http://localhost:8000/api/docs)
 - App on **http://localhost:5173** (Vite proxies `/api` to the API)
 
-Sign in as `jack` or `liv`. The local password is `SHARED_CAL_SEED_PASSWORD` in
-`backend/.env.example`.
+Sign in as `jack` or `liv`. `dev.sh` gives this machine its own random local password: it's
+`SHARED_CAL_SEED_PASSWORD` in `backend/.env` (never committed).
 
 <details>
 <summary>Or run each half by hand</summary>
 
 ```bash
 cd backend
-cp .env.example .env
+cp .env.example .env              # then set SHARED_CAL_SEED_PASSWORD (10+ chars)
 uv sync
 uv run shared-cal seed-demo          # migrate + demo users and sample plans
 uv run uvicorn shared_cal.main:create_app --factory --reload --port 8000

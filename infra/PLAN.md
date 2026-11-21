@@ -1,7 +1,8 @@
 # Infra plan — shared-cal on AWS
 
-Status: **agreed direction, nothing built yet.** Decisions so far: **Aurora DSQL**, region
-**London (`eu-west-2`)**. Still open: custom domain name, GitHub plan (see [CI/CD](#cicd)).
+Status: **agreed direction, nothing built yet.** Decided: **Aurora DSQL**, region **London
+(`eu-west-2`)**, **no custom domain** (CloudFront's own URLs), **public GitHub repo** with secrets
+kept out of it (see [Public repo, no secrets](#public-repo-no-secrets)).
 
 ## TL;DR
 
@@ -12,11 +13,11 @@ Status: **agreed direction, nothing built yet.** Decisions so far: **Aurora DSQL
 | Database | **Aurora DSQL**, one cluster per env (`shared-cal-dev`, `shared-cal-prd`) — serverless Postgres-compatible, IAM auth, no passwords |
 | Files | One private **S3** bucket per env for attachments, presigned URLs for upload/download |
 | Network | **No VPC.** DSQL has a public TLS endpoint with IAM auth, so Lambda runs outside a VPC — no NAT, no subnets, no endpoints |
-| Domain | Optional custom domain, e.g. `ouryear.<yourdomain>` for prd and `dev.ouryear.<yourdomain>` for dev (see [Custom domain](#custom-domain)) |
+| Addresses | CloudFront's own HTTPS URLs, e.g. `https://d1abc2def3.cloudfront.net` (prd) and another for dev. No domain to buy; one can be added later |
 | Auth | The app's own login (already built): argon2 passwords, HttpOnly session cookie, lockout. No sign-up page |
 | IaC | Terraform in the ecs-deepagent style: `bootstrap/`, `shared/`, `app/` roots, `main.tf` + `variables.tf`, no modules |
-| CI/CD | GitHub Actions with OIDC (no AWS keys). Build once → auto-deploy **dev** on merge → **prd** on a version tag, enforced by AWS IAM |
-| Cost | **≈ $0/month** (everything sits in always-free allowances) **+ $0.50/month** if we use a Route 53 hosted zone, plus the domain itself |
+| CI/CD | GitHub Actions with OIDC (no AWS keys or secrets in GitHub). PRs into a protected `main` → auto-deploy **dev** → **prd** on a version tag, enforced by AWS IAM |
+| Cost | **≈ $0/month**: everything sits in always-free allowances |
 
 ## Architecture
 
@@ -40,8 +41,9 @@ flowchart LR
   B -.->|presigned PUT/GET| FILES
 ```
 
-Everything sits on one origin per env (`https://<custom domain>` or `https://<id>.cloudfront.net`),
-so there's no CORS, and the session cookie is a plain first-party `Secure; HttpOnly; SameSite=Lax` cookie.
+Everything sits on one origin per env (`https://<id>.cloudfront.net`), so there's no CORS, and the
+session cookie is a plain first-party `Secure; HttpOnly; SameSite=Lax` cookie. `cloudfront.net` is
+on the public suffix list, so the cookie is scoped to our distribution's hostname only.
 
 ## Why Aurora DSQL
 
@@ -86,30 +88,22 @@ deploy (migrations plus a smoke test) before prd can be touched.
   (`content-length-range` enforces the limit). Downloads 302 to a short-lived presigned GET.
 - `index.html` is `no-cache`; hashed `/assets/*` are cached for a year.
 
-## Custom domain
+## Addresses (no custom domain)
 
-Yes, it's straightforward, and it's worth it: nicer URLs, and the login cookie lives on your own domain.
+Each environment gets CloudFront's default HTTPS address, e.g. `https://d1abc2def3.cloudfront.net`.
+Terraform outputs both, and the deploy workflow prints them in the run summary. On a phone, open the
+prd URL and use **Add to Home Screen**; the app already ships a web manifest and icon, so it opens
+like an app and nobody needs to remember the URL.
 
-1. **Get a domain**, either through Route 53 (roughly $10–15/yr for `.co.uk` / `.com`; check the
-   current price) or a registrar you already use. If you already own one, just use a subdomain such
-   as `ouryear.yourname.com`.
-2. **DNS**, two options:
-   - **Route 53 hosted zone ($0.50/month), recommended.** Terraform creates the certificate
-     validation records and the CloudFront alias records automatically.
-   - **Keep DNS at your registrar ($0).** Add two CNAMEs by hand once: one to validate the
-     certificate, one pointing at CloudFront.
-3. **Certificate:** free from ACM. It must be in `us-east-1` because CloudFront requires that, so
-   Terraform uses a second provider alias just for it. Everything else stays in London.
-4. **Names:** `ouryear.<domain>` → prd and `dev.ouryear.<domain>` → dev.
-
-Without a domain everything still works on the `*.cloudfront.net` URLs, and a domain can be added later.
+Adding a domain later is additive: an ACM certificate in `us-east-1`, an `aliases` entry on the
+distribution, and one DNS record. No app changes.
 
 ## What's shared vs per environment
 
 | Shared (`infra/shared`, one state) | Per env (`infra/app`, state key per env) |
 |---|---|
 | GitHub OIDC provider + deploy roles | Aurora DSQL cluster (deletion protection on for prd) |
-| Route 53 hosted zone + ACM cert (if using a domain) | Lambda `shared-cal-<env>-api` + IAM role |
+| | Lambda `shared-cal-<env>-api` + IAM role |
 | | CloudFront distribution + CloudFront Function |
 | | S3 web bucket (OAC) and S3 attachments bucket |
 | | `random_password` for the origin-verify header |
@@ -125,7 +119,7 @@ infra/
   bootstrap/        # state + artifacts buckets. Local state, run once by hand.
     main.tf
     variables.tf
-  shared/           # GitHub OIDC + roles, DNS zone + certificate
+  shared/           # GitHub OIDC provider + deploy roles
     main.tf
     variables.tf
     outputs.tf
@@ -238,19 +232,17 @@ variable "release" {
 
 ## CI/CD
 
-GitHub Actions, OIDC into AWS (no stored keys).
-
-**GitHub Free on a private repo** has no environments, environment secrets, required reviewers or
-enforced branch protection (all need GitHub Pro, or a public repo). The pipeline is designed to stay
-safe without them, so the "prd gate" lives in **AWS IAM**, not GitHub:
+GitHub Actions, OIDC into AWS (no stored keys). The repo is **public**, so `main` is protected by a
+ruleset and prd deploys need both a version tag (enforced by AWS IAM) and an approval:
 
 ```mermaid
 flowchart LR
-  PR[Pull request / push to a branch] --> CI["ci.yml<br/>lint · typecheck · tests (SQLite + Postgres) · build"]
+  PR[Pull request from a branch] --> CI["ci.yml<br/>lint · typecheck · tests (SQLite + Postgres) · build"]
   PR --> PLAN["infra.yml<br/>fmt · validate · tflint · plan dev+prd"]
   M[Merge to main] --> BUILD["build once<br/>api.zip + web dist → s3://artifacts/SHA"]
   BUILD --> DEV["deploy dev<br/>tf apply release=SHA → migrate → s3 sync → smoke test"]
-  T["Push tag v2026.11.21"] --> PRD["deploy prd<br/>same SHA's build, same steps"]
+  T["Push tag v2026.11.21"] --> GATE{{"environment prd<br/>required reviewer"}}
+  GATE --> PRD["deploy prd<br/>same SHA's build, same steps"]
 ```
 
 - **`ci.yml`** (in the repo now): backend ruff + pytest on SQLite and Postgres, plus frontend lint,
@@ -274,13 +266,41 @@ flowchart LR
   Even if something lands on `main` by mistake, AWS refuses to let it touch prd unless someone
   deliberately creates a version tag.
 
-**Optional extra guardrails:**
-- **Public repo (free):** branch protection or rulesets on `main` (PRs plus green CI required), plus
-  an `environment: prd` with a required reviewer. Nothing secret is in the repo; data and
-  credentials live in AWS.
-- **GitHub Pro (paid, private repo):** branch protection on `main` and environments. GitHub's plans
-  page lists deployment *approval* rules for private repos under Enterprise, so with Pro the tag-based
-  prd gate above remains the approval step.
+### Protecting `main` (GitHub ruleset)
+
+- Changes land only through pull requests. No direct pushes, force pushes or branch deletion.
+- The `Frontend`, `Backend (sqlite)` and `Backend (postgres)` CI checks must pass before merging.
+- With two of us, PRs don't need a second approval, but nothing reaches `main` untested.
+
+## Public repo, no secrets
+
+Making the repo public is safe because **nothing secret lives in it or in GitHub**:
+
+| Thing | Where it lives |
+|---|---|
+| AWS access for CI | **OIDC**: short-lived tokens, no access keys anywhere |
+| Database credentials | **None**: DSQL uses IAM tokens minted at connect time |
+| Origin-verify header secret | Terraform `random_password` (marked sensitive) → Lambda env + CloudFront header; only in encrypted state |
+| Login passwords | argon2 hashes in DSQL; created via CLI from a locally made hash |
+| Local dev password | Random per machine in the git-ignored `backend/.env` (`dev.sh` generates it) |
+| Terraform state | Private, encrypted, versioned S3 bucket |
+| Role ARNs (contain the account ID) | GitHub repo **variables**, not committed; the account ID is masked in logs |
+
+Guardrails, because public repos have public Actions logs and accept PRs from strangers:
+
+- **Secret scanning + push protection** (free on public repos): GitHub blocks a push that contains a
+  recognisable key or token.
+- **Fork PRs can't reach AWS.** CI on PRs has `permissions: contents: read`, uses no secrets, and no
+  workflow uses `pull_request_target`. Fork PRs need approval before they run (Settings → Actions →
+  *Require approval for all external contributors*).
+- **OIDC trust is per ref**, so only this repo's `main` can assume the dev role and only `v*` tags
+  can assume the prd role. The plan role is read-only.
+- **Logs stay clean:** secrets are `sensitive` in Terraform (shown as `(sensitive value)` in plans),
+  `mask-aws-account-id: true` on the AWS login step, and no `set -x` in deploy scripts.
+- **Actions pinned to commit SHAs** in the deploy workflows, so a compromised tag can't swap in new
+  code that runs with AWS access.
+- **.gitignore** already covers `.env`, `*.tfstate`, `*.tfplan`, `.terraform/` and local data.
+  `*.auto.tfvars` will be added with the infra.
 
 ## Keeping it private
 
@@ -306,18 +326,15 @@ wrong password, HttpOnly + Secure + SameSite=Lax cookies, hashed revocable sessi
 
 ## Bring-up order
 
-1. Check your account's free-tier status (Billing → Free Tier) and set a **$5 monthly budget alert**
-   (Billing → Budgets).
+1. Set a **$5 monthly budget alert** (Billing → Budgets) so any surprise cost emails you.
 2. `infra/bootstrap`: `terraform apply` once, locally. Creates the state and artifacts buckets.
-3. `infra/shared`: OIDC roles, plus the DNS zone and certificate if using a domain. Run locally the
-   first time; CI handles it after that.
+3. `infra/shared`: OIDC provider and roles. Run locally the first time; CI handles it after that.
 4. Add repo variables `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN_DEV` and
-   `AWS_DEPLOY_ROLE_ARN_PRD`. These are role ARNs, not secrets.
+   `AWS_DEPLOY_ROLE_ARN_PRD` (role ARNs, not secrets), and a `prd` environment with you as the
+   required reviewer.
 5. Merge → dev deploys. Create the jack and liv logins on dev, try it on your phones, then tag a
    release → prd.
 
 ## Still to decide
 
-- **Domain:** which name, and whether DNS goes in Route 53 ($0.50/month) or stays at your registrar.
-- **GitHub:** stay on Free (IAM-enforced prd gate, local push guard), or Pro / a public repo for
-  enforced branch protection and approval buttons.
+Nothing blocking. Building the infra can start whenever you're ready.
