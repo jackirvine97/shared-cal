@@ -1,4 +1,6 @@
 # OS / editors
+# iCloud Drive skips *.nosync; local envs live there behind symlinks (see README)
+*.nosync
 .DS_Store
 .idea/
 .vscode/*
@@ -7,14 +9,14 @@
 # Python
 __pycache__/
 *.py[cod]
-.venv/
+.venv
 .pytest_cache/
 .ruff_cache/
 backend/data/
 backend/.env
 
 # Node
-node_modules/
+node_modules
 frontend/dist/
 *.tsbuildinfo
 .env.local
