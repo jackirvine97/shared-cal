@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "backend",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "cd backend && exec ~/.local/bin/uv run uvicorn shared_cal.main:create_app --factory --reload --port 8000"],
+      "port": 8000
+    },
+    {
+      "name": "frontend",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "eval \"$(/opt/homebrew/bin/fnm env --shell zsh)\" && cd frontend && exec npm run dev -- --port 5173 --strictPort"],
+      "port": 5173
+    }
+  ]
+}
