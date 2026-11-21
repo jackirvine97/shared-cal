@@ -1,4 +1,4 @@
-import type { Attachment, CalEvent, Category, EventInput, User } from './types'
+import type { Attachment, CalEvent, Category, CategoryDeleted, EventInput, User } from './types'
 
 export class ApiError extends Error {
   readonly status: number
@@ -51,13 +51,21 @@ export const api = {
   logout: () => request<void>('/auth/logout', { method: 'POST' }),
 
   users: () => request<User[]>('/users'),
+  updateUser: (id: number, body: Partial<Pick<User, 'display_name' | 'color'>>) =>
+    request<User>(`/users/${id}`, json('PATCH', body)),
 
   categories: () => request<Category[]>('/categories'),
   createCategory: (body: { name: string; color: string }) =>
     request<Category>('/categories', json('POST', body)),
-  updateCategory: (id: number, body: Partial<Pick<Category, 'name' | 'color' | 'sort_order'>>) =>
+  updateCategory: (id: number, body: Partial<Pick<Category, 'name' | 'color'>>) =>
     request<Category>(`/categories/${id}`, json('PATCH', body)),
-  deleteCategory: (id: number) => request<void>(`/categories/${id}`, { method: 'DELETE' }),
+  reorderCategories: (ids: number[]) =>
+    request<Category[]>('/categories/order', json('PUT', { ids })),
+  /** Plans using it move to `moveTo`, or to Other when moveTo is null. */
+  deleteCategory: (id: number, moveTo: number | null) =>
+    request<CategoryDeleted>(`/categories/${id}${moveTo === null ? '' : `?move_to=${moveTo}`}`, {
+      method: 'DELETE',
+    }),
 
   events: (start: string, end: string) =>
     request<CalEvent[]>(`/events?start=${start}&end=${end}`),
@@ -65,6 +73,12 @@ export const api = {
   updateEvent: (id: number, body: Partial<EventInput>) =>
     request<CalEvent>(`/events/${id}`, json('PATCH', body)),
   deleteEvent: (id: number) => request<void>(`/events/${id}`, { method: 'DELETE' }),
+  uncategorised: () => request<CalEvent[]>('/events/uncategorised'),
+  retag: (eventIds: number[], categoryId: number | null) =>
+    request<{ updated: number }>(
+      '/events/retag',
+      json('POST', { event_ids: eventIds, category_id: categoryId }),
+    ),
 
   uploadAttachment: (eventId: number, file: File) => {
     const form = new FormData()

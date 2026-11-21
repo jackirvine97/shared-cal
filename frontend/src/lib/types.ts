@@ -13,6 +13,14 @@ export interface Category {
   name: string
   color: string
   sort_order: number
+  /** How many plans use it. */
+  event_count: number
+}
+
+export interface CategoryDeleted {
+  /** null means the plans went to Other. */
+  moved_to: number | null
+  moved_event_ids: number[]
 }
 
 export interface Attachment {

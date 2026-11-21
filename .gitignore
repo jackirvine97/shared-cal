@@ -1,6 +1,4 @@
 # OS / editors
-# iCloud Drive skips *.nosync; local envs live there behind symlinks (see README)
-*.nosync
 .DS_Store
 .idea/
 .vscode/*

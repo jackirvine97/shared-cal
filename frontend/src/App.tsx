@@ -3,10 +3,12 @@ import { useEffect, useState } from 'react'
 
 import { Login } from './components/Login'
 import { Planner } from './components/Planner'
+import { SettingsPage } from './components/settings/SettingsPage'
 import { ToastProvider } from './components/ToastProvider'
 import { ApiError, errorMessage, isUnauthorized } from './lib/api'
 import { todayKey } from './lib/dates'
 import { keys, useMe } from './lib/queries'
+import { goBackOr, useRoute } from './lib/route'
 
 // Any request that comes back 401 (e.g. the session expired) drops you back to the sign-in page.
 const onError = (err: unknown) => {
@@ -38,6 +40,7 @@ function useToday() {
 function Gate() {
   const me = useMe()
   const today = useToday()
+  const { path, navigate } = useRoute()
 
   if (me.isPending) return <div className="splash" aria-busy="true" />
   if (me.isError) {
@@ -51,7 +54,16 @@ function Gate() {
     )
   }
   if (me.data === null) return <Login />
-  return <Planner me={me.data} today={today} />
+  if (path.startsWith('/settings')) {
+    return <SettingsPage me={me.data} onBack={() => goBackOr(navigate, '/')} />
+  }
+  return (
+    <Planner
+      me={me.data}
+      today={today}
+      onOpenSettings={() => navigate(`/settings${window.location.search}`)}
+    />
+  )
 }
 
 export default function App() {

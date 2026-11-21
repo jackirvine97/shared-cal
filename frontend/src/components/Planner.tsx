@@ -4,7 +4,6 @@ import { formatDayMonthYear } from '../lib/dates'
 import { isTyping, usePersistentState, useYearParam } from '../lib/hooks'
 import { useCategories, useUsers, useYearEvents } from '../lib/queries'
 import type { DateKey, Filters, User } from '../lib/types'
-import { CategoryManager } from './CategoryManager'
 import { DayPanel } from './DayPanel'
 import { EventEditor } from './EventEditor'
 import { Icon } from './Icon'
@@ -17,11 +16,18 @@ type Panel =
   | { kind: 'day'; day: DateKey }
   | { kind: 'event'; id: number; fromDay?: DateKey }
   | { kind: 'new'; start: DateKey; end: DateKey; fromDay?: DateKey }
-  | { kind: 'categories' }
 
 const DEFAULT_FILTERS: Filters = { hidden: [], person: 'all' }
 
-export function Planner({ me, today }: { me: User; today: DateKey }) {
+export function Planner({
+  me,
+  today,
+  onOpenSettings,
+}: {
+  me: User
+  today: DateKey
+  onOpenSettings: () => void
+}) {
   const thisYear = Number(today.slice(0, 4))
   const [year, setYear] = useYearParam()
   const eventsQuery = useYearEvents(year)
@@ -126,9 +132,6 @@ export function Planner({ me, today }: { me: User; today: DateKey }) {
         onBack={back ? () => openDay(back) : undefined}
       />
     )
-  } else if (panel.kind === 'categories') {
-    sheetLabel = 'Categories'
-    sheetContent = <CategoryManager categories={categories} onClose={close} />
   }
 
   return (
@@ -143,7 +146,7 @@ export function Planner({ me, today }: { me: User; today: DateKey }) {
         filters={filters}
         onFilters={setFilters}
         onNew={() => newOn()}
-        onManageCategories={() => setPanel({ kind: 'categories' })}
+        onOpenSettings={onOpenSettings}
         busy={eventsQuery.isFetching}
       />
 

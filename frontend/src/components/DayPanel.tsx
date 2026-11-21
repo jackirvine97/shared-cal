@@ -1,4 +1,4 @@
-import { NO_CATEGORY_COLOR } from '../lib/colors'
+import { NO_CATEGORY_COLOR, OTHER_LABEL } from '../lib/colors'
 import { formatDayMonthYear, formatRange, formatTime, formatWeekday } from '../lib/dates'
 import { eventsOnDay } from '../lib/layout'
 import type { CalEvent, Category, DateKey, User } from '../lib/types'
@@ -55,7 +55,7 @@ export function DayPanel({
                   <span className="day-item__text">
                     <strong>{e.title}</strong>
                     <span className="muted">
-                      {[when, cat?.name, person ? person.display_name : 'Both of us']
+                      {[when, cat?.name ?? OTHER_LABEL, person ? person.display_name : 'Both of us']
                         .filter(Boolean)
                         .join(' · ')}
                     </span>

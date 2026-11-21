@@ -221,7 +221,21 @@ const MonthBlock = memo(function MonthBlock({
                   onClick={() => handlers.click(key)}
                 >
                   <span className="day__num">{dayOf(key)}</span>
-                  {hidden > 0 && <span className="day__more">+{hidden}</span>}
+                  {hidden.length > 0 && (
+                    <span className="day__more" aria-hidden="true">
+                      {hidden.slice(0, 3).map((e) => (
+                        <i
+                          key={e.id}
+                          style={{
+                            background:
+                              (e.category_id && catById.get(e.category_id)?.color) ||
+                              NO_CATEGORY_COLOR,
+                          }}
+                        />
+                      ))}
+                      {hidden.length > 3 && `+${hidden.length - 3}`}
+                    </span>
+                  )}
                 </button>
               )
             })}

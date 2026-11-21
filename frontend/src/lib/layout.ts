@@ -18,8 +18,8 @@ export interface Segment {
 
 export interface WeekLayout {
   segments: Segment[]
-  /** Per column, how many events didn't fit in the visible lanes. */
-  hiddenByCol: number[]
+  /** Per column, the events that didn't fit in the visible lanes (drawn as dots). */
+  hiddenByCol: CalEvent[][]
 }
 
 /** How many bar lanes fit in a week row of the given height. */
@@ -40,7 +40,7 @@ export function layoutWeek(
   events: CalEvent[],
   maxLanes: number,
 ): WeekLayout {
-  const hiddenByCol = Array<number>(7).fill(0)
+  const hiddenByCol: CalEvent[][] = Array.from({ length: 7 }, () => [])
   const cols = days.flatMap((d, i) => (d ? [i] : []))
   if (cols.length === 0) return { segments: [], hiddenByCol }
 
@@ -80,7 +80,7 @@ export function layoutWeek(
     if (lane < maxLanes) {
       segments.push({ ...item, lane })
     } else {
-      for (let c = item.startCol; c <= item.endCol; c++) hiddenByCol[c]++
+      for (let c = item.startCol; c <= item.endCol; c++) hiddenByCol[c].push(item.event)
     }
   }
   return { segments, hiddenByCol }

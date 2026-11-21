@@ -367,14 +367,25 @@ button.day--selected:hover {
   text-align: center;
 }
 
+/* Plans that don't fit in the visible lanes: a coloured dot each (up to 3), then +N. */
 .day__more {
   position: absolute;
-  top: 2px;
+  top: 3px;
   right: 3px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
   color: var(--ink-2);
   font-size: 9px;
   font-weight: 700;
-  line-height: 12px;
+  line-height: 10px;
+}
+
+.day__more i {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px rgba(36, 33, 27, 0.15);
 }
 
 .bar {
@@ -574,14 +585,33 @@ button.day--selected:hover {
 }
 
 .toast {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
   padding: 10px 18px;
   border-radius: 999px;
   background: var(--ink);
   color: var(--paper);
   font-weight: 500;
-  white-space: nowrap;
   box-shadow: var(--shadow-lg);
+  pointer-events: auto;
   animation: rise 0.2s ease-out;
+}
+
+.toast__action {
+  flex: none;
+  margin-right: -8px;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  font-weight: 650;
+}
+
+.toast__action:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
 
 @keyframes rise {

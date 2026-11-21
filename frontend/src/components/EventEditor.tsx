@@ -3,7 +3,7 @@ import { type CSSProperties, type FormEvent, type KeyboardEvent, useState } from
 
 import { api, errorMessage } from '../lib/api'
 import { cls } from '../lib/cls'
-import { NO_CATEGORY_COLOR } from '../lib/colors'
+import { NO_CATEGORY_COLOR, OTHER_LABEL } from '../lib/colors'
 import { addDays, diffDays, durationLabel, formatTime } from '../lib/dates'
 import { readStored, writeStored } from '../lib/hooks'
 import { keys, useEventMutations } from '../lib/queries'
@@ -189,7 +189,7 @@ export function EventEditor({
             onClick={() => setCategoryId(null)}
           >
             <span className="cat-option__dot" />
-            None
+            {OTHER_LABEL}
           </button>
         </div>
       </fieldset>

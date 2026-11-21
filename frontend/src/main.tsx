@@ -3,6 +3,7 @@ import '@fontsource-variable/inter'
 import './styles/base.css'
 import './styles/app.css'
 import './styles/sheet.css'
+import './styles/settings.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'

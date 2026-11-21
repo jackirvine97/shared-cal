@@ -9,7 +9,20 @@ export const keys = {
   categories: ['categories'] as const,
   events: ['events'] as const,
   year: (year: number) => ['events', year] as const,
+  // Under the 'events' prefix so every event change refreshes the re-tag queue too.
+  uncategorised: ['events', 'uncategorised'] as const,
 }
+
+/** Event changes also change category usage counts, so refresh both. */
+export function invalidatePlans(qc: ReturnType<typeof useQueryClient>) {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: keys.events }),
+    qc.invalidateQueries({ queryKey: keys.categories }),
+  ])
+}
+
+export const useUncategorised = () =>
+  useQuery({ queryKey: keys.uncategorised, queryFn: api.uncategorised })
 
 /** The signed-in user, or null when signed out. */
 export function useMe() {
@@ -43,7 +56,7 @@ export const useYearEvents = (year: number) =>
 
 export function useEventMutations() {
   const qc = useQueryClient()
-  const onSuccess = () => qc.invalidateQueries({ queryKey: keys.events })
+  const onSuccess = () => invalidatePlans(qc)
   return {
     create: useMutation({ mutationFn: (body: EventInput) => api.createEvent(body), onSuccess }),
     update: useMutation({

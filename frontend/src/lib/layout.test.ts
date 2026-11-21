@@ -68,8 +68,8 @@ describe('layoutWeek', () => {
     const events = [ev('2027-03-02', '2027-03-02'), ev('2027-03-02', '2027-03-03'), ev('2027-03-02', '2027-03-02')]
     const { segments, hiddenByCol } = layoutWeek(week, events, 2)
     expect(segments).toHaveLength(2)
-    expect(hiddenByCol[1]).toBe(1)
-    expect(hiddenByCol.reduce((a, b) => a + b, 0)).toBe(1)
+    expect(hiddenByCol[1].map((e) => e.id)).toEqual([events[2].id])
+    expect(hiddenByCol.flat()).toHaveLength(1)
   })
 
   it('ignores rows with no days', () => {

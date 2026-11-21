@@ -84,7 +84,6 @@ If the repo lives under `~/Documents` or `~/Desktop` with iCloud "Desktop & Docu
 iCloud marks files inside `.venv` as hidden. Python 3.13 then skips the `.pth` file and
 `import shared_cal` fails. It also tries to sync tens of thousands of dependency files.
 
-`dev.sh` works around this. It keeps the Python env in `backend/.venv.nosync` (iCloud ignores
-`*.nosync`) behind a `.venv` symlink, and tags `frontend/node_modules` with macOS's
-`com.apple.fileprovider.ignore#P` attribute so iCloud skips it. The cleaner fix is to keep code
-outside iCloud, for example in `~/Code/shared-cal`.
+`dev.sh` works around this by tagging `backend/.venv` and `frontend/node_modules` with macOS's
+`com.apple.fileprovider.ignore#P` attribute, which tells iCloud to skip them. The cleaner fix is
+to keep code outside iCloud, for example in `~/Code/shared-cal`.
