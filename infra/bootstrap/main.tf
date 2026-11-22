@@ -1,11 +1,19 @@
-# The Terraform state bucket for one account. Run once per account, by hand, with local state kept
-# apart by workspace. The workspace also picks the SSO profile, so the dev workspace can only ever
-# touch the dev account:
+# The Terraform state bucket for one account. Laptop-only. Its own state lives in the bucket it
+# creates, under bootstrap/terraform.tfstate. The env picks the SSO profile (here and in the
+# .tfbackend file), so a dev run can only ever touch the dev account.
 #
+# Day to day:
 #   cd infra/bootstrap
-#   terraform init
-#   terraform workspace select -or-create dev      # or prd
-#   terraform apply
+#   terraform init -reconfigure -backend-config=envs/dev.s3.tfbackend
+#   terraform apply -var-file=envs/dev.tfvars
+#
+# First run in a new account, while the bucket doesn't exist yet: keep state locally, then move it
+# into the new bucket.
+#   printf 'terraform {\n  backend "local" {}\n}\n' > local_override.tf     # git-ignored
+#   terraform init -reconfigure && terraform apply -var-file=envs/prd.tfvars
+#   rm local_override.tf
+#   terraform init -migrate-state -force-copy -backend-config=envs/prd.s3.tfbackend
+#   rm terraform.tfstate terraform.tfstate.backup
 
 terraform {
   required_version = ">= 1.10"
@@ -16,20 +24,23 @@ terraform {
       version = "~> 6.0"
     }
   }
-}
 
-locals {
-  env = terraform.workspace
+  # bucket, key and profile come from envs/<env>.s3.tfbackend
+  backend "s3" {
+    region       = "eu-west-2"
+    use_lockfile = true
+    encrypt      = true
+  }
 }
 
 provider "aws" {
   region  = var.aws_region
-  profile = "shared-cal-${local.env}-admin"
+  profile = "shared-cal-${var.env}-admin"
 
   default_tags {
     tags = {
       Project   = "shared-cal"
-      Env       = local.env
+      Env       = var.env
       ManagedBy = "terraform/bootstrap"
     }
   }
@@ -37,18 +48,13 @@ provider "aws" {
 
 # ── Terraform state ───────────────────────────────────────────────────────────
 
-# Holds the state of infra/account and infra/app for this account. Versioned, so a bad apply can be
+# Holds the state of every root in this account, this one included. Versioned, so a bad apply can be
 # undone by restoring an older state object. Terraform never deletes it.
 resource "aws_s3_bucket" "tf_state" {
-  bucket = "shared-cal-${local.env}-tf-state"
+  bucket = "shared-cal-${var.env}-tf-state"
 
   lifecycle {
     prevent_destroy = true
-
-    precondition {
-      condition     = contains(["dev", "prd"], local.env)
-      error_message = "Pick a workspace first: terraform workspace select -or-create dev (or prd)."
-    }
   }
 }
 

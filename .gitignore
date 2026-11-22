@@ -25,3 +25,7 @@ frontend/dist/
 *.tfstate.*
 *.tfplan
 crash.log
+
+# Terraform override files (used for a bootstrap first run)
+*_override.tf
+*_override.tf.json

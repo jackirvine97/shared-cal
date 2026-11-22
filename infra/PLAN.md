@@ -166,7 +166,7 @@ same three Terraform roots:
 
 | Root | Creates, in each app account |
 |---|---|
-| `infra/bootstrap` (run once by hand) | Terraform state bucket `shared-cal-<env>-tf-state` |
+| `infra/bootstrap` (laptop-only) | Terraform state bucket `shared-cal-<env>-tf-state`, which also holds bootstrap's own state |
 | `infra/account` | Build artifacts bucket, GitHub OIDC provider, the CI roles (`plan`, `deploy`) |
 | `infra/app` | Aurora DSQL cluster (deletion protection on for prd; dev also gets `shared-cal-test`), Lambda `shared-cal-<env>-api` + IAM role, CloudFront distribution + Function, S3 web bucket (OAC), `random_password` for the origin-verify header, CloudWatch log group (30-day retention) |
 
@@ -178,9 +178,14 @@ are made once in the console.
 ```
 infra/
   PLAN.md
-  bootstrap/        # state bucket. Local state, run once by hand in each account.
+  bootstrap/        # state bucket; its own state lives inside it. Laptop-only.
     main.tf
     variables.tf
+    envs/
+      dev.tfvars
+      dev.s3.tfbackend
+      prd.tfvars
+      prd.s3.tfbackend
   account/          # artifacts bucket, GitHub OIDC provider, CI roles
     main.tf
     variables.tf
@@ -202,8 +207,8 @@ infra/
 ```
 
 **Kept from ecs-deepagent:**
-- A separate `bootstrap` root with local state creates the versioned, encrypted, private state
-  bucket. Everything else uses `backend "s3"` with `use_lockfile = true` and `encrypt = true`.
+- A separate `bootstrap` root creates the versioned, encrypted, private state bucket. Every root
+  uses `backend "s3"` with `use_lockfile = true` and `encrypt = true`.
 - `main.tf` + `variables.tf` per root, **no modules**, and `# ── Section ───` banners.
 - A `#` comment on each non-obvious resource saying *why* it exists.
 - `hashicorp/aws` pinned with `~>`, and `provider "aws" { region = var.aws_region }`.
@@ -218,8 +223,10 @@ infra/
 - **Provider `~> 6.0`**, the current major, which includes `aws_dsql_cluster`.
 - **`outputs.tf`** for what the workflows need: CloudFront domain, bucket names, function name and
   DSQL endpoint.
-- **Bootstrap runs once per account by hand, not in CI.** Re-running a local-state root on a fresh
-  runner would try to recreate the bucket.
+- **Bootstrap keeps its own state in the bucket it creates**, so no state lives only on a laptop.
+  The very first run in an account uses a git-ignored `local_override.tf` (the bucket doesn't
+  exist yet), then `terraform init -migrate-state` moves that state into the new bucket. The steps
+  are at the top of `bootstrap/main.tf`. It stays laptop-only, never CI.
 
 ```hcl
 terraform {

@@ -1,0 +1,3 @@
+bucket  = "shared-cal-dev-tf-state"
+key     = "bootstrap/terraform.tfstate"
+profile = "shared-cal-dev-admin"
