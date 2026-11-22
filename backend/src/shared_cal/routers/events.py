@@ -5,7 +5,7 @@ from fastapi import APIRouter, HTTPException, Query, status
 from sqlalchemy import select, update
 
 from shared_cal.db import utcnow
-from shared_cal.deps import DB, AppStorage, CurrentUser
+from shared_cal.deps import DB, CurrentUser
 from shared_cal.models import Category, Event, User
 from shared_cal.schemas import EventIn, EventOut, EventPatch, RetagRequest, RetagResult
 
@@ -107,10 +107,6 @@ def update_event(event_id: int, body: EventPatch, db: DB, user: CurrentUser) -> 
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_event(event_id: int, db: DB, storage: AppStorage, _: CurrentUser) -> None:
-    event = get_event_or_404(db, event_id)
-    keys = [a.storage_key for a in event.attachments]
-    db.delete(event)
+def delete_event(event_id: int, db: DB, _: CurrentUser) -> None:
+    db.delete(get_event_or_404(db, event_id))
     db.commit()
-    for key in keys:
-        storage.delete(key)

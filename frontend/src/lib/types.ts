@@ -23,16 +23,6 @@ export interface CategoryDeleted {
   moved_event_ids: number[]
 }
 
-export interface Attachment {
-  id: number
-  event_id: number
-  filename: string
-  content_type: string
-  size_bytes: number
-  uploaded_by_id: number | null
-  created_at: string
-}
-
 export interface CalEvent {
   id: number
   title: string
@@ -48,7 +38,6 @@ export interface CalEvent {
   updated_by_id: number | null
   created_at: string
   updated_at: string
-  attachments: Attachment[]
 }
 
 export type EventInput = Pick<

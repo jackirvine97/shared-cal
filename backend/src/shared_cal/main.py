@@ -5,8 +5,7 @@ from fastapi.responses import JSONResponse
 
 from shared_cal.config import Settings, get_settings
 from shared_cal.db import make_engine, make_session_factory
-from shared_cal.routers import attachments, auth, categories, events, users
-from shared_cal.storage import LocalStorage
+from shared_cal.routers import auth, categories, events, users
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -24,7 +23,6 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.engine = engine
     app.state.session_factory = make_session_factory(engine)
-    app.state.storage = LocalStorage(settings.storage_dir)
 
     if secret := settings.origin_verify_secret:
 
@@ -38,7 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> dict[str, str]:
         return {"status": "ok", "env": settings.env}
 
-    for module in (auth, users, categories, events, attachments):
+    for module in (auth, users, categories, events):
         app.include_router(module.router)
 
     return app

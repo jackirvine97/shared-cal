@@ -1,4 +1,4 @@
-import type { Attachment, CalEvent, Category, CategoryDeleted, EventInput, User } from './types'
+import type { CalEvent, Category, CategoryDeleted, EventInput, User } from './types'
 
 export class ApiError extends Error {
   readonly status: number
@@ -20,7 +20,7 @@ export function errorMessage(err: unknown): string {
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers)
-  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
+  if (init.body) headers.set('Content-Type', 'application/json')
 
   const res = await fetch(`/api${path}`, { ...init, headers, credentials: 'same-origin' })
   if (!res.ok) {
@@ -79,12 +79,4 @@ export const api = {
       '/events/retag',
       json('POST', { event_ids: eventIds, category_id: categoryId }),
     ),
-
-  uploadAttachment: (eventId: number, file: File) => {
-    const form = new FormData()
-    form.append('file', file)
-    return request<Attachment>(`/events/${eventId}/attachments`, { method: 'POST', body: form })
-  },
-  deleteAttachment: (id: number) => request<void>(`/attachments/${id}`, { method: 'DELETE' }),
-  attachmentUrl: (id: number) => `/api/attachments/${id}`,
 }

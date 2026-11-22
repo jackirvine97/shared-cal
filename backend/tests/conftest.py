@@ -22,8 +22,6 @@ def settings(tmp_path) -> Settings:
         _env_file=None,
         env="test",
         database_url=url,
-        storage_dir=tmp_path / "uploads",
-        max_upload_mb=1,
     )
 
 

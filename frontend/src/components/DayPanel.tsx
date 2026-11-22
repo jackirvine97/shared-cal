@@ -60,12 +60,6 @@ export function DayPanel({
                         .join(' · ')}
                     </span>
                   </span>
-                  {e.attachments.length > 0 && (
-                    <span className="day-item__files" title={`${e.attachments.length} files`}>
-                      <Icon name="paperclip" size={14} />
-                      {e.attachments.length}
-                    </span>
-                  )}
                 </button>
               </li>
             )

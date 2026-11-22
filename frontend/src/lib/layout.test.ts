@@ -19,7 +19,6 @@ function ev(start: string, end: string, extra: Partial<CalEvent> = {}): CalEvent
     updated_by_id: null,
     created_at: '',
     updated_at: '',
-    attachments: [],
     ...extra,
   }
 }

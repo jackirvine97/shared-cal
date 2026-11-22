@@ -81,16 +81,6 @@ class RetagResult(BaseModel):
 # ── Events ────────────────────────────────────────────────────────────────────
 
 
-class AttachmentOut(ORMModel):
-    id: int
-    event_id: int
-    filename: str
-    content_type: str
-    size_bytes: int
-    uploaded_by_id: int | None
-    created_at: datetime
-
-
 class _EventFields(BaseModel):
     @model_validator(mode="after")
     def _check_ranges(self) -> Self:
@@ -138,4 +128,3 @@ class EventOut(ORMModel):
     updated_by_id: int | None
     created_at: datetime
     updated_at: datetime
-    attachments: list[AttachmentOut]

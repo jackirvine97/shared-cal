@@ -1,5 +1,4 @@
 from functools import lru_cache
-from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,20 +19,12 @@ class Settings(BaseSettings):
     max_failed_logins: int = 5
     lockout_minutes: int = 15
 
-    # Attachments
-    storage_dir: Path = Path("./data/uploads")
-    max_upload_mb: int = 10
-
     # When set, every request must carry `X-Origin-Verify: <secret>`. CloudFront adds this header
     # in AWS so the Lambda function URL can't be called directly, bypassing the CDN.
     origin_verify_secret: str | None = None
 
     # Password for the demo users created by `shared-cal seed-demo` (local only).
     seed_password: str | None = None
-
-    @property
-    def max_upload_bytes(self) -> int:
-        return self.max_upload_mb * 1024 * 1024
 
 
 @lru_cache

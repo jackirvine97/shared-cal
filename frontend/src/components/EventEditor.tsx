@@ -1,15 +1,13 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { type CSSProperties, type FormEvent, type KeyboardEvent, useState } from 'react'
 
-import { api, errorMessage } from '../lib/api'
+import { errorMessage } from '../lib/api'
 import { cls } from '../lib/cls'
 import { NO_CATEGORY_COLOR, OTHER_LABEL } from '../lib/colors'
 import { addDays, diffDays, durationLabel, formatTime } from '../lib/dates'
 import { readStored, writeStored } from '../lib/hooks'
-import { keys, useEventMutations } from '../lib/queries'
+import { useEventMutations } from '../lib/queries'
 import { useToast } from '../lib/toast'
 import type { CalEvent, Category, DateKey, EventInput, User } from '../lib/types'
-import { Attachments } from './Attachments'
 import { Icon } from './Icon'
 
 const LAST_CATEGORY_KEY = 'shared-cal:last-category'
@@ -36,7 +34,6 @@ export function EventEditor({
 }: Props) {
   const isNew = !event
   const toast = useToast()
-  const qc = useQueryClient()
   const { create, update, remove } = useEventMutations()
 
   const [title, setTitle] = useState(event?.title ?? '')
@@ -52,7 +49,6 @@ export function EventEditor({
   })
   const [personId, setPersonId] = useState<number | null>(event?.person_id ?? null)
   const [notes, setNotes] = useState(event?.notes ?? '')
-  const [pending, setPending] = useState<File[]>([])
   const [error, setError] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -93,21 +89,8 @@ export function EventEditor({
     try {
       if (isNew) {
         const created = await create.mutateAsync(body)
-        const failed: string[] = []
-        for (const file of pending) {
-          try {
-            await api.uploadAttachment(created.id, file)
-          } catch {
-            failed.push(file.name)
-          }
-        }
-        if (pending.length) await qc.invalidateQueries({ queryKey: keys.events })
         writeStored(LAST_CATEGORY_KEY, categoryId)
-        toast(
-          failed.length
-            ? `Added “${created.title}”, but ${failed.length} file(s) didn’t upload`
-            : `Added “${created.title}”`,
-        )
+        toast(`Added “${created.title}”`)
       } else {
         await update.mutateAsync({ id: event.id, patch: body })
         toast('Saved')
@@ -280,13 +263,6 @@ export function EventEditor({
           onChange={(e) => setNotes(e.target.value)}
         />
       </label>
-
-      <Attachments
-        eventId={event?.id}
-        attachments={event?.attachments ?? []}
-        pending={pending}
-        onPendingChange={setPending}
-      />
 
       {event && (
         <p className="editor__meta">
