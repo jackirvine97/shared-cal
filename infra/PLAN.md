@@ -11,7 +11,7 @@ stays **private until prd is live**, then goes **public** with secrets kept out 
 | | Choice |
 |---|---|
 | Accounts | **AWS Organizations.** Your existing account only manages billing and SSO; dev and prd each get their own new account (`shared-cal-dev`, `shared-cal-prd`) |
-| People access | **IAM Identity Center (SSO):** `aws sso login --profile shared-cal-dev`. No access keys anywhere |
+| People access | **IAM Identity Center (SSO):** `aws sso login --profile shared-cal-dev-admin`. No access keys anywhere |
 | Local dev | API and web app run on your laptop against the **dev database**. No local database |
 | Frontend | React build in a private **S3** bucket behind **CloudFront** (one distribution per env) |
 | API | FastAPI on **AWS Lambda** (Python 3.13, arm64), reached via CloudFront `/api/*` → Lambda function URL |
@@ -66,10 +66,10 @@ bill and its own service limits.
 
 - One Identity Center user (you) with the `AdministratorAccess` permission set on both app accounts.
   Session length 12 hours, so one login lasts the working day.
-- Two profiles in `~/.aws/config`: `shared-cal-dev` (daily) and `shared-cal-prd` (one-offs, like
-  creating logins).
-- `aws sso login --profile shared-cal-dev` once a day. The CLI, Terraform and the app all pick it up
-  through `AWS_PROFILE`.
+- Two profiles in `~/.aws/config`: `shared-cal-dev-admin` (daily) and `shared-cal-prd-admin`
+  (one-offs, like creating logins).
+- `aws sso login --profile shared-cal-dev-admin` once a day. The CLI, Terraform and the app all pick
+  it up through `AWS_PROFILE`.
 
 **CI** never uses SSO. GitHub Actions assumes a role in each account through OIDC (see
 [CI/CD](#cicd)).
@@ -80,11 +80,11 @@ There's no local database. `./dev.sh` runs the API and the web app on your lapto
 to the **dev** DSQL cluster in AWS using your SSO login:
 
 ```bash
-aws sso login --profile shared-cal-dev   # once a day
-./dev.sh                                 # http://localhost:5173, with dev's data
+aws sso login --profile shared-cal-dev-admin   # once a day
+./dev.sh                                       # http://localhost:5173, with dev's data
 ```
 
-- `backend/.env` holds `AWS_PROFILE=shared-cal-dev` and the dev cluster's endpoint (a Terraform
+- `backend/.env` holds `AWS_PROFILE=shared-cal-dev-admin` and the dev cluster's endpoint (a Terraform
   output; not secret, but git-ignored anyway). The API mints a short-lived IAM token per connection,
   so there's still no database password anywhere.
 - Locally the API connects as the `shared_cal_app` database role, mapped to your SSO role, so it has
@@ -350,13 +350,27 @@ can assume:
 
 | Account | Role | Trusted subjects | Can |
 |---|---|---|---|
-| dev | plan | `repo:jackirvine97/shared-cal:pull_request` | read-only, for `terraform plan` |
-| dev | deploy | `…:ref:refs/heads/main`, `…:ref:refs/tags/v*` | deploy dev |
-| prd | plan | `repo:jackirvine97/shared-cal:pull_request` | read-only, for `terraform plan` |
-| prd | deploy | `…:ref:refs/tags/v*` (once public: `…:environment:prd`, with the subject customised to also carry the tag ref) | deploy prd |
+| dev | `github-plan` | `repo:jackirvine97/shared-cal:pull_request` | read-only, for `terraform plan` |
+| dev | `github-deploy` | `…:ref:refs/heads/main`, `…:ref:refs/tags/v*` | deploy dev |
+| prd | `github-plan` | `repo:jackirvine97/shared-cal:pull_request` | read-only, for `terraform plan` |
+| prd | `github-deploy` | `…:ref:refs/tags/v*` (once public: `…:environment:prd`, with the subject customised to also carry the tag ref) | deploy prd |
 
 Even if something lands on `main` by mistake, it only reaches dev. AWS won't let anything touch the
 prd account without a version tag, and the workflow won't without your approval.
+
+`github-deploy` has `PowerUserAccess` (every service except IAM, Organizations and account
+settings) plus IAM rights over the app's own roles under `/app/` only. Every role it creates must
+carry the `app-boundary` permissions boundary, which caps it at writing logs and connecting to DSQL.
+So even a compromised deploy can't mint itself an admin role. `infra/account` defines these roles,
+so it's applied only from your laptop: CI can plan it but never apply it.
+
+**Three kinds of identity, never shared:**
+
+| Who | Identity | Lasts |
+|---|---|---|
+| You | Your Identity Center user → the `AdministratorAccess` role in whichever account your profile names | 12 h |
+| A deploy job | GitHub's signed token for that job → `github-deploy` in that env's account | 1 h |
+| The running app | The Lambda's own execution role `shared-cal-<env>-api`: logs and `dsql:DbConnect` only | Refreshed by Lambda |
 
 - **`ci.yml`** (in the repo now): backend ruff + pytest, plus frontend lint, typecheck, vitest and
   build. Backend tests run on SQLite and Postgres today, Postgres only once SQLite goes.
@@ -437,10 +451,10 @@ wrong password, HttpOnly + Secure + SameSite=Lax cookies, hashed revocable sessi
    4. **IAM Identity Center** → enable it in London. Create a user for yourself, create an
       `AdministratorAccess` permission set with a 12-hour session, and assign it to yourself on both
       new accounts.
-3. **You, in a terminal:** `aws configure sso` twice, making profiles `shared-cal-dev` and
-   `shared-cal-prd`.
-4. `infra/bootstrap`, then `infra/account`, in each account, run locally with that account's
-   profile. CI handles `infra/account` after that.
+3. **You, in a terminal:** `aws configure sso` twice, making profiles `shared-cal-dev-admin` and
+   `shared-cal-prd-admin`.
+4. `infra/bootstrap`, then `infra/account`, in each account, run from your laptop with that
+   account's profile (the commands are at the top of each `main.tf`). Both stay laptop-only.
 5. Add repo variables `AWS_REGION` and the four role ARNs (plan and deploy, for dev and prd). They
    aren't secrets.
 6. App changes 1–4 land, then merge → dev deploys, including the dev and test clusters.

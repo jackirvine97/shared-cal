@@ -1,0 +1,2 @@
+bucket = "shared-cal-prd-tf-state"
+key    = "account/terraform.tfstate"
