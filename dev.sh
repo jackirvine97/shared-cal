@@ -19,7 +19,7 @@ cd "$root/backend"
 [ -f .env ] || cp .env.example .env
 # Give this machine its own random demo password (never a value that's in the public repo).
 if ! grep -qE '^SHARED_CAL_SEED_PASSWORD=.{10,}' .env; then
-  pw="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom | head -c 20)"
+  pw="$(openssl rand -hex 12)"
   grep -v '^SHARED_CAL_SEED_PASSWORD=' .env > .env.tmp && mv .env.tmp .env
   echo "SHARED_CAL_SEED_PASSWORD=$pw" >> .env
 fi

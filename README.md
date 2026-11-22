@@ -1,21 +1,38 @@
-# Our year — Jack & Liv's shared planner
+# shared-cal
 
-A whole year on one page, wall-planner style, that we can both edit from a laptop or phone.
+A shared year planner: the whole year on one page, wall-planner style, for two people to plan
+together from a laptop or a phone.
 
-- Every month visible at once, in colour-coded blocks
-- Trips and other multi-day plans drawn as bars across the days
-- Click (or tap) any day to see what's on and add to it; drag across days on a laptop to plan a trip
-- Colour-coded categories you can rename, recolour and add to
-- "Who's it for": both of us, or just Jack or Liv, with a filter to match
-- Attach anything to a plan: tickets, PDFs, photos
-- Private: only our two logins, no sign-up page
+<p align="center">
+  <img src="docs/screenshot-desktop.png" alt="The year view on a laptop: twelve colour-coded months, with trips and other multi-day plans drawn as bars across the days" width="100%">
+</p>
+<p align="center">
+  <img src="docs/screenshot-phone.png" alt="The same planner on a phone, one month per row" width="280">
+</p>
+<p align="center"><sub>Demo data: fictional people and plans.</sub></p>
+
+## What it does
+
+- **The whole year at a glance:** every month on one screen in colour-coded blocks. On a phone it's
+  one month per row, opening on the current month.
+- **Multi-day plans as bars** across the days, like a wall planner. When a day is too full, the extra
+  plans show as coloured dots.
+- **Quick planning:** click or tap a day to see what's on and add to it. On a laptop, drag across
+  days to plan a trip; on a phone, tap the first and last day.
+- **Colour-coded categories** that you can rename, recolour, reorder and add to.
+  - Deleting a category that's in use asks where its plans should go.
+  - A re-tag list files anything left in "Other", one tap per plan or several at once.
+- **Who's it for:** a plan can be for both of you or for just one, with a filter to match.
+- **Private:** sign-in only, no sign-up page. Accounts are created from the command line.
+- **Feels like an app on your phone:** "Add to Home Screen" works out of the box.
 
 | | |
 |---|---|
-| `frontend/` | React + TypeScript (Vite, TanStack Query), plain CSS |
+| `frontend/` | React 19 + TypeScript (Vite, TanStack Query), plain CSS |
 | `backend/` | FastAPI, SQLAlchemy 2, Alembic, Python 3.13 via pyenv, managed by uv |
-| `infra/` | AWS plan ([infra/PLAN.md](infra/PLAN.md)); Terraform to follow |
+| `infra/` | AWS plan: CloudFront, Lambda, Aurora DSQL ([infra/PLAN.md](infra/PLAN.md)). Terraform to follow |
 | `.github/workflows/` | CI: lint, typecheck, tests (SQLite and Postgres), build |
+| `scripts/` | `screenshot.sh` regenerates the images above from demo data |
 
 ## Run it locally
 
@@ -26,22 +43,22 @@ Prereqs: pyenv with Python 3.13.15, [uv](https://docs.astral.sh/uv/), and Node L
 ./dev.sh
 ```
 
-`dev.sh` installs dependencies, creates the local SQLite database with demo data, and starts:
+`dev.sh` installs dependencies, creates a local SQLite database with demo users and plans, and starts:
 
-- API on http://localhost:8000 (docs at http://localhost:8000/api/docs)
-- App on **http://localhost:5173** (Vite proxies `/api` to the API)
+- the app on **http://localhost:5173** (Vite proxies `/api` to the API)
+- the API on http://localhost:8000, with interactive docs at http://localhost:8000/api/docs
 
-Sign in as `jack` or `liv`. `dev.sh` gives this machine its own random local password: it's
-`SHARED_CAL_SEED_PASSWORD` in `backend/.env` (never committed).
+The demo usernames are printed as it starts. Each machine gets its own random password, stored as
+`SHARED_CAL_SEED_PASSWORD` in `backend/.env`, which is never committed.
 
 <details>
 <summary>Or run each half by hand</summary>
 
 ```bash
 cd backend
-cp .env.example .env              # then set SHARED_CAL_SEED_PASSWORD (10+ chars)
+cp .env.example .env              # then set SHARED_CAL_SEED_PASSWORD (10+ characters)
 uv sync
-uv run shared-cal seed-demo          # migrate + demo users and sample plans
+uv run shared-cal seed-demo       # migrate, plus demo users and sample plans
 uv run uvicorn shared_cal.main:create_app --factory --reload --port 8000
 ```
 
@@ -60,30 +77,33 @@ uv run pytest                        # tests (SQLite)
 uv run ruff check . && uv run ruff format .
 uv run alembic revision --autogenerate -m "what changed"   # after editing models.py
 uv run shared-cal migrate            # apply migrations + default categories
-uv run shared-cal create-user liv --name Liv --color '#d4527f'
-uv run shared-cal set-password liv
+uv run shared-cal create-user <username> --name <Name> --color '#d4527f'
+uv run shared-cal set-password <username>
 
 # frontend/
 npm run lint && npm run typecheck && npm test
 npm run build
+
+# repo root
+./scripts/screenshot.sh              # refresh docs/screenshot-*.png (needs Google Chrome)
 ```
 
 ## How it fits together
 
-- Dates are plain `YYYY-MM-DD` calendar days end to end, and `end_date` is inclusive, so time zones
-  can never move a plan to a different day. Times are optional.
-- The year grid always draws six week rows per month. `src/lib/layout.ts` packs each week's events
-  into lanes, and the number of lanes adapts to the row height. Anything that doesn't fit shows as `+N`.
-- Auth is a server-side session behind an HttpOnly cookie, with argon2 password hashes and a lockout
-  after repeated failures. All API routes except `/api/health` need a session.
-- Attachments go to local disk under `backend/data/uploads`. In AWS they'll go to S3 (see the plan).
+- **Dates** are plain `YYYY-MM-DD` calendar days end to end, and `end_date` is inclusive, so time
+  zones can never move a plan to a different day. Times are optional.
+- **The year grid** draws six week rows per month. `src/lib/layout.ts` packs each week's plans into
+  lanes, and the number of lanes adapts to the row height.
+- **Month colours** are all distinct and ordered so neighbouring months always contrast, in every
+  layout. A test enforces it.
+- **Auth** is a server-side session behind an HttpOnly cookie, with argon2 password hashes and a
+  lockout after repeated failures. Every API route except `/api/health` needs a session.
+- **Deploys** (planned, see [infra/PLAN.md](infra/PLAN.md)) run in two stages. Each push to `main`
+  deploys dev; a `v*` tag runs through dev first, then waits for approval before prd.
 
 ## iCloud Drive note
 
-If the repo lives under `~/Documents` or `~/Desktop` with iCloud "Desktop & Documents" sync on,
-iCloud marks files inside `.venv` as hidden. Python 3.13 then skips the `.pth` file and
-`import shared_cal` fails. It also tries to sync tens of thousands of dependency files.
-
-`dev.sh` works around this by tagging `backend/.venv` and `frontend/node_modules` with macOS's
-`com.apple.fileprovider.ignore#P` attribute, which tells iCloud to skip them. The cleaner fix is
-to keep code outside iCloud, for example in `~/Code/shared-cal`.
+Keep the repo outside iCloud-synced folders (`~/Documents`, `~/Desktop`), for example in
+`~/Code/shared-cal`. Inside them, iCloud marks files in `.venv` as hidden, which breaks Python
+imports. It also resurrects deleted files and renames dependency folders when it hits sync
+conflicts.

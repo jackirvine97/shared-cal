@@ -39,6 +39,8 @@ export function TopBar({
         : [...filters.hidden, id],
     })
 
+  const personProps = { users, filters, onFilters }
+
   const chips = [
     ...categories.map((c) => ({ id: c.id, name: c.name, color: c.color })),
     { id: 0, name: OTHER_LABEL, color: NO_CATEGORY_COLOR },
@@ -67,13 +69,20 @@ export function TopBar({
           <Icon name="chevron-right" />
         </button>
         {year !== thisYear && (
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => onYear(thisYear)}>
-            Back to {thisYear}
+          <button
+            type="button"
+            className="btn btn--ghost btn--sm"
+            onClick={() => onYear(thisYear)}
+            title={`Back to ${thisYear} (T)`}
+          >
+            Today
           </button>
         )}
       </div>
 
       <div className="topbar__filters" role="group" aria-label="Show categories">
+        {/* On phones the person filter rides in this scrolling row, keeping the header to two rows. */}
+        <PersonFilter {...personProps} className="only-narrow" />
         {chips.map((c) => {
           const on = !filters.hidden.includes(c.id)
           return (
@@ -101,23 +110,7 @@ export function TopBar({
       </div>
 
       <div className="topbar__actions">
-        <div className="segmented segmented--sm" role="radiogroup" aria-label="Whose plans">
-          {[
-            { id: 'all' as const, name: 'All' },
-            ...users.map((u) => ({ id: u.id, name: u.display_name })),
-          ].map((opt) => (
-            <button
-              key={opt.id}
-              type="button"
-              role="radio"
-              aria-checked={filters.person === opt.id}
-              className={cls('segmented__opt', filters.person === opt.id && 'segmented__opt--on')}
-              onClick={() => onFilters({ ...filters, person: opt.id })}
-            >
-              {opt.name}
-            </button>
-          ))}
-        </div>
+        <PersonFilter {...personProps} className="only-wide" />
         <button
           type="button"
           className="btn btn--primary topbar__new"
@@ -129,5 +122,42 @@ export function TopBar({
         <UserMenu me={me} onOpenSettings={onOpenSettings} />
       </div>
     </header>
+  )
+}
+
+function PersonFilter({
+  users,
+  filters,
+  onFilters,
+  className,
+}: {
+  users: User[]
+  filters: Filters
+  onFilters: (f: Filters) => void
+  className: string
+}) {
+  const options = [
+    { id: 'all' as const, name: 'All' },
+    ...users.map((u) => ({ id: u.id, name: u.display_name })),
+  ]
+  return (
+    <div
+      className={cls('segmented segmented--sm', className)}
+      role="radiogroup"
+      aria-label="Whose plans"
+    >
+      {options.map((opt) => (
+        <button
+          key={opt.id}
+          type="button"
+          role="radio"
+          aria-checked={filters.person === opt.id}
+          className={cls('segmented__opt', filters.person === opt.id && 'segmented__opt--on')}
+          onClick={() => onFilters({ ...filters, person: opt.id })}
+        >
+          {opt.name}
+        </button>
+      ))}
+    </div>
   )
 }

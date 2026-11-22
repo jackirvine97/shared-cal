@@ -12,7 +12,6 @@ live**, then goes **public** with secrets kept out of it (see
 | Frontend | React build in a private **S3** bucket behind **CloudFront** (one distribution per env) |
 | API | FastAPI on **AWS Lambda** (Python 3.13, arm64), reached via CloudFront `/api/*` → Lambda function URL |
 | Database | **Aurora DSQL**, one cluster per env (`shared-cal-dev`, `shared-cal-prd`) — serverless Postgres-compatible, IAM auth, no passwords |
-| Files | One private **S3** bucket per env for attachments, presigned URLs for upload/download |
 | Network | **No VPC.** DSQL has a public TLS endpoint with IAM auth, so Lambda runs outside a VPC — no NAT, no subnets, no endpoints |
 | Addresses | CloudFront's own HTTPS URLs, e.g. `https://d1abc2def3.cloudfront.net` (prd) and another for dev. No domain to buy; one can be added later |
 | Auth | The app's own login (already built): argon2 passwords, HttpOnly session cookie, lockout. No sign-up page |
@@ -30,7 +29,6 @@ flowchart LR
     CF[CloudFront<br/>shared-cal-ENV]
     WEB[(S3: web build)]
     L[Lambda<br/>shared-cal-ENV-api]
-    FILES[(S3: attachments)]
     DB[(Aurora DSQL<br/>shared-cal-ENV)]
   end
 
@@ -38,8 +36,6 @@ flowchart LR
   CF -->|"/* (OAC)"| WEB
   CF -->|"/api/* + X-Origin-Verify"| L
   L -->|"IAM token, TLS"| DB
-  L --> FILES
-  B -.->|presigned PUT/GET| FILES
 ```
 
 Everything sits on one origin per env (`https://<id>.cloudfront.net`), so there's no CORS, and the
@@ -85,8 +81,6 @@ deploy (migrations plus a smoke test) before prd can be touched.
   (function URLs reject a forwarded `Host`) and **CachingDisabled**.
 - SPA routing (`/settings`) uses a small CloudFront Function on the default behaviour, not
   distribution-wide error pages, which would swallow API 404s.
-- Function URL payloads cap at 6 MB, so attachments **upload straight to S3** with a presigned POST
-  (`content-length-range` enforces the limit). Downloads 302 to a short-lived presigned GET.
 - `index.html` is `no-cache`; hashed `/assets/*` are cached for a year.
 
 ## Addresses (no custom domain)
@@ -106,7 +100,7 @@ distribution, and one DNS record. No app changes.
 | GitHub OIDC provider + deploy roles | Aurora DSQL cluster (deletion protection on for prd) |
 | | Lambda `shared-cal-<env>-api` + IAM role |
 | | CloudFront distribution + CloudFront Function |
-| | S3 web bucket (OAC) and S3 attachments bucket |
+| | S3 web bucket (OAC) |
 | | `random_password` for the origin-verify header |
 | | CloudWatch log group (30-day retention) |
 
@@ -204,7 +198,6 @@ resource "aws_lambda_function" "api" {
       SHARED_CAL_DSQL_ENDPOINT        = "${aws_dsql_cluster.main.identifier}.dsql.${var.aws_region}.on.aws"
       SHARED_CAL_COOKIE_SECURE        = "true"
       SHARED_CAL_ORIGIN_VERIFY_SECRET = random_password.origin_verify.result
-      SHARED_CAL_STORAGE_BUCKET       = aws_s3_bucket.files.bucket
     }
   }
 }
@@ -233,44 +226,65 @@ variable "release" {
 
 ## CI/CD
 
-GitHub Actions, OIDC into AWS (no stored keys). The pipeline works in two stages:
-
-- **While the repo is private (GitHub Free):** there are no rulesets, environments or approval
-  buttons, so the prd gate is the **version tag**. AWS IAM only lets `v*` tags assume the prd
-  deploy role.
-- **Once it's public (after go-live):** add the ruleset on `main` and a `prd` environment with a
-  required reviewer on top. The approval step below only exists from then on.
+GitHub Actions, OIDC into AWS (no stored keys). Deploys are **one pipeline run with two stages,
+dev then prd**. Every run goes through dev; prd only runs for a `v*` tag, after an approval.
 
 ```mermaid
 flowchart LR
-  PR[Pull request from a branch] --> CI["ci.yml<br/>lint · typecheck · tests (SQLite + Postgres) · build"]
+  PR[Pull request from a branch] --> CI["ci.yml<br/>lint · typecheck · tests · build"]
   PR --> PLAN["infra.yml<br/>fmt · validate · tflint · plan dev+prd"]
-  M[Merge to main] --> BUILD["build once<br/>api.zip + web dist → s3://artifacts/SHA"]
-  BUILD --> DEV["deploy dev<br/>tf apply release=SHA → migrate → s3 sync → smoke test"]
-  T["Push tag v2026.11.21"] --> GATE{{"environment prd<br/>required reviewer"}}
-  GATE --> PRD["deploy prd<br/>same SHA's build, same steps"]
+
+  subgraph RUN["deploy.yml — one run"]
+    direction LR
+    BUILD["build once<br/>api.zip + web → s3://artifacts/SHA"] --> DEV["stage 1: dev<br/>tf apply · migrate · s3 sync · smoke test"]
+    DEV --> GATE{{"v* tag?<br/>+ approval"}}
+    GATE -->|approved| PRD["stage 2: prd<br/>same build · same steps · smoke test"]
+  end
+
+  M[Push to main] --> BUILD
+  T[Push tag v2026.11.22] --> BUILD
 ```
+
+**`deploy.yml`**, triggered by `push` to `main` and by `v*` tags:
+
+| Job | Runs when | Does |
+|---|---|---|
+| `build` | always | Builds the Lambda zip (uv, `aarch64-manylinux2014`) and the web bundle **once**, stored under the commit SHA. A commit that's already built is reused, not rebuilt |
+| `deploy-dev` | always, after `build` | `terraform apply -var release=$SHA` → `{"task": "migrate"}` → `aws s3 sync` → CloudFront invalidation → `curl /api/health` |
+| `approve-prd` | only for `v*` tags, after dev is green | Checks the tagged commit is on `main` (no deploying unmerged branches), then **waits for your approval** |
+| `deploy-prd` | after approval | The same steps against prd, with the *same build* dev just ran, then a smoke test |
+
+- Pushing to `main` deploys dev only. Releasing means tagging a commit that's on `main`
+  (`git tag v2026.11.22 && git push --tags`). That run re-deploys that exact build to dev first, then
+  pauses for approval before prd.
+- `concurrency` groups per env stop two applies overlapping. Rollback means tagging an older
+  commit; its build is still in the artifacts bucket.
+
+**The approval step.** GitHub's native approval (an environment with a required reviewer and an
+*Approve* button on the run) needs the repo to be **public** (or a paid plan), so it has two phases:
+
+| | While private (until go-live) | Once public |
+|---|---|---|
+| Approval | The run opens a GitHub issue, *"Approve prd deploy of v2026.11.22"*, and waits until you comment `approve` (or `deny`). Uses `trstringer/manual-approval`, pinned to a commit SHA | `approve-prd` uses `environment: prd` with you as required reviewer: one click on the run page |
+| Waiting cost | The waiting job uses Actions minutes (2,000 free/month on private repos), so it times out after 60 min | Free; waiting doesn't use minutes, and public repos have unlimited minutes |
+
+Switching from one to the other is a few lines in `deploy.yml`, done as part of going public.
+
+**OIDC roles** (in `shared/`). The token's subject decides what each job can assume:
+
+| Role | Trusted subjects | Can |
+|---|---|---|
+| plan | `repo:jackirvine97/shared-cal:pull_request` | read-only, for `terraform plan` |
+| deploy-dev | `…:ref:refs/heads/main`, `…:ref:refs/tags/v*` | deploy dev |
+| deploy-prd | `…:ref:refs/tags/v*` (once public: `…:environment:prd`, with the subject customised to also carry the tag ref) | deploy prd |
+
+Even if something lands on `main` by mistake, it only reaches dev. AWS won't let anything touch prd
+without a version tag, and the workflow won't without your approval.
 
 - **`ci.yml`** (in the repo now): backend ruff + pytest on SQLite and Postgres, plus frontend lint,
   typecheck, vitest and build.
-- **`infra.yml`**: `terraform fmt -check`, `validate`, `tflint`, and `plan` for each env using a
+- **`infra.yml`**: `terraform fmt -check`, `validate`, `tflint`, and `plan` for each env using the
   read-only plan role.
-- **`deploy.yml`**:
-  1. **On push to `main`**, build once: a Lambda zip via uv for `aarch64-manylinux2014`
-     (`uv export --frozen --no-dev` → `uv pip install --target … --only-binary :all:`) and the web
-     build. Both upload to the artifacts bucket under the commit SHA.
-  2. Then **deploy dev**: `terraform apply -var release=$SHA`, invoke the Lambda with
-     `{"task": "migrate"}`, `aws s3 sync dist/`, invalidate CloudFront, `curl /api/health`.
-  3. **On a `v*` tag**, deploy prd from the *tagged commit's existing build*, so prd only ever gets
-     a build that already ran on dev.
-  4. `concurrency: deploy-<env>` so applies never overlap. Rollback means tagging an older commit.
-- **OIDC roles** (in `shared/`). The token's `sub` claim decides what each workflow can assume:
-  - `repo:jackirvine97/shared-cal:pull_request` → plan role (read-only)
-  - `repo:jackirvine97/shared-cal:ref:refs/heads/main` → dev deploy role
-  - `repo:jackirvine97/shared-cal:ref:refs/tags/v*` → **prd deploy role**
-
-  Even if something lands on `main` by mistake, AWS refuses to let it touch prd unless someone
-  deliberately creates a version tag.
 
 ### Protecting `main` (GitHub ruleset, once public)
 
@@ -312,7 +326,7 @@ Guardrails, because public repos have public Actions logs and accept PRs from st
 
 The site is on the public internet, but every API call except `/api/health` needs a session, and
 there's no sign-up page. Logins are created with `shared-cal create-user`. In AWS that means invoking
-the Lambda with `{"task": "create-user", "username": "liv", "password_hash": "…"}`, where the argon2
+the Lambda with `{"task": "create-user", "username": "alex", "password_hash": "…"}`, where the argon2
 hash is made locally (`shared-cal hash-password`), so a plaintext password never leaves your machine.
 Existing protections: lockout after 5 bad attempts, the same response for an unknown user and a
 wrong password, HttpOnly + Secure + SameSite=Lax cookies, hashed revocable sessions, and a sliding
@@ -326,9 +340,8 @@ wrong password, HttpOnly + Secure + SameSite=Lax cookies, hashed revocable sessi
    retry-on-serialization-failure for writes. Migrations in autocommit mode. Primary keys as
    `Identity(cache=1)`.
 3. A grants migration for the `shared_cal_app` role, applied by the admin, mapped to the Lambda role.
-4. An S3 storage backend, with presigned POST uploads and presigned GET downloads.
-5. A `shared-cal hash-password` CLI command.
-6. `scripts/build_lambda.sh` producing the arm64 zip, used by CI.
+4. A `shared-cal hash-password` CLI command.
+5. `scripts/build_lambda.sh` producing the arm64 zip, used by CI.
 
 ## Bring-up order
 
@@ -337,15 +350,16 @@ wrong password, HttpOnly + Secure + SameSite=Lax cookies, hashed revocable sessi
 3. `infra/shared`: OIDC provider and roles. Run locally the first time; CI handles it after that.
 4. Add repo variables `AWS_REGION`, `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN_DEV` and
    `AWS_DEPLOY_ROLE_ARN_PRD` (role ARNs, not secrets).
-5. Merge → dev deploys. Create the jack and liv logins on dev, try it on your phones, then tag a
-   release → prd.
+5. Merge → dev deploys. Create your logins on dev, try it on your phones, then tag a release, approve
+   it, and prd goes live.
 6. **Once prd is live, go public.** Re-run the history scan for secrets, flip visibility to public,
    then turn on:
    - the `main` ruleset (PRs only, the three CI checks required, no force pushes or deletion)
    - secret scanning + push protection
    - approval for outside contributors' CI runs
    - read-only default `GITHUB_TOKEN`
-   - a `prd` environment with you as required reviewer, wired into `deploy.yml`
+   - a `prd` environment with you as required reviewer, replacing the issue-based approval in
+     `deploy.yml`
 
 ## Still to decide
 

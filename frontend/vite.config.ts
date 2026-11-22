@@ -8,7 +8,8 @@ export default defineConfig({
   server: {
     port: 5173,
     // Same-origin in dev, like CloudFront in AWS: the browser only ever talks to one host.
-    proxy: { '/api': 'http://127.0.0.1:8000' },
+    // API_PORT lets a second copy run side by side (e.g. scripts/screenshot.sh).
+    proxy: { '/api': `http://127.0.0.1:${process.env.API_PORT ?? 8000}` },
   },
   test: {
     environment: 'node',

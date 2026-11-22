@@ -484,6 +484,20 @@ button.day--selected:hover {
 
 /* ── Top bar on small screens ────────────────────────────────────────────── */
 
+.only-narrow {
+  display: none !important;
+}
+
+@media (max-width: 899px) {
+  .only-wide {
+    display: none !important;
+  }
+  .only-narrow {
+    display: inline-flex !important;
+    flex: none;
+  }
+}
+
 @media (max-width: 899px) {
   :root {
     --topbar-h: 104px;
