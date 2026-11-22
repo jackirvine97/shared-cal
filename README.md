@@ -32,7 +32,6 @@ together from a laptop or a phone.
 | `backend/` | FastAPI, SQLAlchemy 2, Alembic, Python 3.13 via pyenv, managed by uv |
 | `infra/` | AWS plan: CloudFront, Lambda, Aurora DSQL ([infra/PLAN.md](infra/PLAN.md)). Terraform to follow |
 | `.github/workflows/` | CI: lint, typecheck, tests (SQLite and Postgres), build |
-| `scripts/` | `screenshot.sh` regenerates the images above from demo data |
 
 ## Run it locally
 
@@ -83,9 +82,6 @@ uv run shared-cal set-password <username>
 # frontend/
 npm run lint && npm run typecheck && npm test
 npm run build
-
-# repo root
-./scripts/screenshot.sh              # refresh docs/screenshot-*.png (needs Google Chrome)
 ```
 
 ## How it fits together
