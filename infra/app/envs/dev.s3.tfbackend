@@ -1,0 +1,2 @@
+bucket = "shared-cal-dev-tf-state"
+key    = "app/terraform.tfstate"

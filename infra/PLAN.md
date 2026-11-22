@@ -458,6 +458,10 @@ wrong password, HttpOnly + Secure + SameSite=Lax cookies, hashed revocable sessi
    4. **IAM Identity Center** → enable it in London. Create a user for yourself, create an
       `AdministratorAccess` permission set with a 12-hour session, and assign it to yourself on both
       new accounts.
+   5. **New accounts start restricted.** The dev account (created 2026-11-22) refused
+      `CreateCluster` for DSQL in every region ("can't create the cluster. Contact AWS Support"),
+      and Lambda concurrency starts at 10. Open an *Account and billing* support case from the
+      management account to get DSQL (and CloudFront) enabled on both app accounts.
 3. **You, in a terminal:** `aws configure sso` twice, making profiles `shared-cal-dev-admin` and
    `shared-cal-prd-admin`.
 4. `infra/bootstrap`, then `infra/account`, in each account, run from your laptop with that
