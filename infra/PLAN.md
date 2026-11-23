@@ -384,8 +384,11 @@ Still to do:
       new accounts.
    5. **New accounts start restricted.** Both app accounts (created 2026-11-22) are refused
       DSQL `CreateCluster` in every region (hence DynamoDB), and Lambda concurrency starts at 10.
-      If CloudFront is refused too on the first deploy, an *Account and billing* support case
-      from the management account lifts it.
+      The first dev deploy (2026-11-23) was refused CloudFront too: *"Your account must be
+      verified before you can add new CloudFront resources."* Only an *Account and billing*
+      support case from the management account lifts it. Until then every deploy stops at the
+      CloudFront distribution; everything before it (table, Lambda, function URL, web bucket)
+      is created and works.
 3. **You, in a terminal:** `aws configure sso` twice, making profiles `shared-cal-dev-admin` and
    `shared-cal-prd-admin`.
 4. `infra/bootstrap`, then `infra/account`, in each account, run from your laptop with that
@@ -395,8 +398,10 @@ Still to do:
 5. Add repo variables `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN_DEV` and `AWS_DEPLOY_ROLE_ARN_PRD`. They
    aren't secrets. *Done.* The plan-role ARNs join them with `infra.yml`.
 6. `deploy.yml` (written), then push to `main`: dev deploys in one go (table, Lambda, CloudFront,
-   web).
-7. Copy the local plan into dev's table, delete the old SQLite file.
+   web). *Runs, signs in through OIDC and creates everything up to CloudFront, which is blocked
+   (step 2.5).*
+7. Copy the local plan into dev's table, delete the old SQLite file. *Copied; the file goes once
+   dev is confirmed in the browser.*
 8. Create your logins on dev, try it on your phones, then tag a release, approve it, and prd goes
    live.
 9. **Once prd is live, go public.** Re-run the history scan for secrets, flip visibility to public,
