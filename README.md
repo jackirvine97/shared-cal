@@ -101,8 +101,9 @@ npm run build
 - **Auth** is a server-side session behind an HttpOnly cookie, with argon2 password hashes and a
   lockout after repeated failures. DynamoDB deletes expired sessions by itself. Every API route
   except `/api/health` needs a session.
-- **Deploys** (planned, see [infra/PLAN.md](infra/PLAN.md)) run in two stages. Each push to `main`
-  deploys dev; a `v*` tag runs through dev first, then waits for approval before prd.
+- **Deploys** (`.github/workflows/deploy.yml`, details in [infra/PLAN.md](infra/PLAN.md)) run in
+  two stages. Each push to `main` deploys dev; a `v*` tag runs through dev first, then waits for
+  approval before prd.
 
 ## iCloud Drive note
 

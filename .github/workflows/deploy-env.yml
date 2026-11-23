@@ -1,0 +1,110 @@
+# Deploys one build to one environment. Called by deploy.yml for dev, then (on release tags) prd.
+name: Deploy one environment
+
+on:
+  workflow_call:
+    inputs:
+      env:
+        description: dev or prd
+        type: string
+        required: true
+      role-arn:
+        description: The env account's github-deploy role (a repo variable, not a secret)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.env }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # One deploy per env at a time; a newer run waits rather than cancelling one mid-apply.
+    concurrency:
+      group: deploy-${{ inputs.env }}
+      cancel-in-progress: false
+    env:
+      ENV: ${{ inputs.env }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      RELEASE: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: build
+          path: build
+
+      # OIDC: GitHub's signed token for this job becomes hour-long AWS credentials. No keys stored.
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ inputs.role-arn }}
+          role-session-name: deploy-${{ inputs.env }}-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Upload the API build
+        run: aws s3 cp build/api.zip "s3://shared-cal-${ENV}-artifacts/api/${RELEASE}.zip" --only-show-errors
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "~1.17"
+          terraform_wrapper: false
+
+      - name: Terraform apply
+        id: tf
+        working-directory: infra/app
+        run: |
+          terraform init -input=false -backend-config="envs/${ENV}.s3.tfbackend"
+          terraform apply -input=false -auto-approve -var-file="envs/${ENV}.tfvars" -var "release=${RELEASE}"
+          {
+            echo "url=$(terraform output -raw url)"
+            echo "web_bucket=$(terraform output -raw web_bucket)"
+            echo "distribution_id=$(terraform output -raw distribution_id)"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: backend/.python-version
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - name: Default categories (first deploy only; safe to rerun)
+        working-directory: backend
+        run: uv run --no-dev shared-cal --env "$ENV" init
+
+      # Hashed assets are cached for a year; everything else (index.html, manifest, icon) is
+      # revalidated on every load so a deploy shows up straight away.
+      - name: Upload the web app
+        env:
+          BUCKET: ${{ steps.tf.outputs.web_bucket }}
+          DISTRIBUTION: ${{ steps.tf.outputs.distribution_id }}
+        run: |
+          aws s3 sync build/web/assets "s3://${BUCKET}/assets" \
+            --cache-control "public,max-age=31536000,immutable" --only-show-errors
+          aws s3 sync build/web "s3://${BUCKET}" --exclude "assets/*" --delete \
+            --cache-control "no-cache" --only-show-errors
+          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" \
+            --query Invalidation.Id --output text
+
+      - name: Smoke test
+        env:
+          URL: ${{ steps.tf.outputs.url }}
+        run: |
+          for attempt in $(seq 1 20); do
+            if curl -fsS "${URL}/api/health" | grep -q "\"env\":\"${ENV}\"" &&
+               curl -fsS -o /dev/null "${URL}/"; then
+              echo "### ${ENV} is live: ${URL}" >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "Not ready yet (attempt ${attempt}); retrying in 15s"
+            sleep 15
+          done
+          echo "::error::${URL} didn't pass the smoke test"
+          exit 1

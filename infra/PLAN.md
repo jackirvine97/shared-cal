@@ -253,7 +253,7 @@ flowchart LR
 
 | Job | Runs when | Does |
 |---|---|---|
-| `build` | always | Builds the Lambda zip (uv, `aarch64-manylinux2014`) and the web bundle **once**, as a workflow artifact |
+| `build` | always | Runs the tests, then builds the Lambda zip (uv, `aarch64-manylinux_2_28` wheels for Python 3.13) and the web bundle **once**, as a workflow artifact |
 | `deploy-dev` | always, after `build` | Assumes the dev account's deploy role → copies the build into dev's artifacts bucket under the commit SHA → `terraform apply -var release=$SHA` → `shared-cal --env dev init` (default categories if the table is new) → `aws s3 sync` → CloudFront invalidation → `curl /api/health` |
 | `approve-prd` | only for `v*` tags, after dev is green | Checks the tagged commit is on `main` (no deploying unmerged branches), then **waits for your approval** |
 | `deploy-prd` | after approval | Assumes the prd account's deploy role and runs the same steps with the *same build* dev just ran, then a smoke test |
@@ -304,8 +304,8 @@ so it's applied only from your laptop: CI can plan it but never apply it.
 
 - **`ci.yml`** (in the repo now): backend ruff + pytest, plus frontend lint, typecheck, vitest and
   build. Backend tests use moto's in-memory DynamoDB, so CI needs no database and no AWS access.
-- **`infra.yml`**: `terraform fmt -check`, `validate`, `tflint`, and `plan` for each env using the
-  read-only plan role.
+- **`infra.yml`** (later, once changes arrive through PRs): `terraform fmt -check`, `validate`,
+  `tflint`, and `plan` for each env using the read-only plan role.
 
 ### Protecting `main` (GitHub ruleset, once public)
 
@@ -392,9 +392,10 @@ Still to do:
    account's profile (the commands are at the top of each `main.tf`). Both stay laptop-only.
    *Done for dev and prd.* `infra/account` must be re-applied to prd for the DynamoDB permissions
    cap (`app-boundary`) before the first prd deploy; dev's is done.
-5. Add repo variables `AWS_REGION` and the four role ARNs (plan and deploy, for dev and prd). They
-   aren't secrets.
-6. Write `deploy.yml`, then push to `main`: dev deploys in one go (table, Lambda, CloudFront, web).
+5. Add repo variables `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN_DEV` and `AWS_DEPLOY_ROLE_ARN_PRD`. They
+   aren't secrets. *Done.* The plan-role ARNs join them with `infra.yml`.
+6. `deploy.yml` (written), then push to `main`: dev deploys in one go (table, Lambda, CloudFront,
+   web).
 7. Copy the local plan into dev's table, delete the old SQLite file.
 8. Create your logins on dev, try it on your phones, then tag a release, approve it, and prd goes
    live.

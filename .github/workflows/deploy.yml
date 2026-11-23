@@ -1,0 +1,120 @@
+# One run, two stages. Every push to main deploys dev. A v* tag on a commit that's on main deploys
+# dev first, waits for an approval, then deploys the same build to prd.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+    paths-ignore: ["**.md", "docs/**"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: backend/.python-version
+
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: backend/uv.lock
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: frontend/.node-version
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      # Pushes go straight to main while the repo is private, so nothing deploys untested.
+      - name: Test
+        run: |
+          (cd backend && uv sync --locked && uv run pytest)
+          (cd frontend && npm ci && npm run typecheck && npm test)
+
+      # Lambda runs Python 3.13 on arm64 (Amazon Linux 2023), so fetch wheels built for that.
+      - name: Build the API (Lambda zip)
+        working-directory: backend
+        run: |
+          mkdir -p ../out/pkg
+          uv export --frozen --no-dev --no-emit-project --no-hashes -o ../out/requirements.txt
+          uv pip install --target ../out/pkg --python-platform aarch64-manylinux_2_28 \
+            --python-version 3.13 --only-binary :all: -r ../out/requirements.txt
+          cp -R src/shared_cal ../out/pkg/
+          find ../out/pkg -name __pycache__ -type d -prune -exec rm -rf {} +
+          (cd ../out/pkg && zip -qr9 ../api.zip .)
+          rm -rf ../out/pkg ../out/requirements.txt
+
+      - name: Build the web app
+        working-directory: frontend
+        run: |
+          npm run build
+          cp -R dist ../out/web
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build
+          path: out/
+          retention-days: 30
+
+  deploy-dev:
+    name: Dev
+    needs: build
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      env: dev
+      role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN_DEV }}
+
+  # Release tags only. GitHub's own approval button needs a public repo (or a paid plan), so while
+  # the repo is private the run opens an issue and waits for "approve" in a comment.
+  approve-prd:
+    name: Approve prd
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: deploy-dev
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Only commits on main can be released
+        run: |
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "::error::$GITHUB_REF_NAME points at a commit that isn't on main"
+            exit 1
+          }
+
+      - uses: trstringer/manual-approval@fa642940caf8412403569b28b2db4a1df08a83a3 # v1.13.1
+        with:
+          secret: ${{ github.token }}
+          approvers: jackirvine97
+          minimum-approvals: 1
+          issue-title: "Deploy ${{ github.ref_name }} to prd"
+          issue-body: >
+            Dev is running ${{ github.ref_name }} and passed its smoke test.
+            Comment **approve** to deploy the same build to prd, or **deny** to stop.
+
+  deploy-prd:
+    name: Prd
+    needs: approve-prd
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-env.yml
+    with:
+      env: prd
+      role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN_PRD }}
