@@ -40,7 +40,7 @@ data "aws_caller_identity" "current" {}
 
 locals {
   account_id   = data.aws_caller_identity.current.account_id
-  repo         = "repo:${var.github_repo}"
+  repo         = var.github_subject_prefix
   state_bucket = "shared-cal-${var.env}-tf-state"
 
   # Who may deploy, by the GitHub token's subject: main and release tags reach dev, only release
