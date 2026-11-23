@@ -56,4 +56,3 @@ def test_origin_verify_secret_blocks_direct_calls(settings: Settings) -> None:
     client = TestClient(app)
     assert client.get("/api/health").status_code == 403
     assert client.get("/api/health", headers={"X-Origin-Verify": "s3cret"}).status_code == 200
-    app.state.engine.dispose()

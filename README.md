@@ -29,35 +29,38 @@ together from a laptop or a phone.
 | | |
 |---|---|
 | `frontend/` | React 19 + TypeScript (Vite, TanStack Query), plain CSS |
-| `backend/` | FastAPI, SQLAlchemy 2, Alembic, Python 3.13 via pyenv, managed by uv |
-| `infra/` | AWS plan: CloudFront, Lambda, Aurora DSQL ([infra/PLAN.md](infra/PLAN.md)). Terraform to follow |
-| `.github/workflows/` | CI: lint, typecheck, tests (SQLite and Postgres), build |
+| `backend/` | FastAPI on AWS Lambda, DynamoDB via boto3, Python 3.13 via pyenv, managed by uv |
+| `infra/` | Terraform for AWS: CloudFront, Lambda, DynamoDB, one account per env ([infra/PLAN.md](infra/PLAN.md)) |
+| `.github/workflows/` | CI: lint, typecheck, tests, build |
 
 ## Run it locally
 
-Prereqs: pyenv with Python 3.13.15, [uv](https://docs.astral.sh/uv/), and Node LTS via
-[fnm](https://github.com/Schniz/fnm) (`frontend/.node-version` pins the version).
+Prereqs: pyenv with Python 3.13.15, [uv](https://docs.astral.sh/uv/), Node LTS via
+[fnm](https://github.com/Schniz/fnm) (`frontend/.node-version` pins the version), and the AWS CLI
+with an SSO profile for the dev account.
+
+There's no local database. The app runs on your laptop but reads and writes **dev's** DynamoDB
+table in AWS, signed in as you:
 
 ```bash
+aws sso login --profile shared-cal-dev-admin   # once a day
 ./dev.sh
 ```
 
-`dev.sh` installs dependencies, creates a local SQLite database with demo users and plans, and starts:
+`dev.sh` checks your AWS login, installs dependencies, and starts:
 
 - the app on **http://localhost:5173** (Vite proxies `/api` to the API)
 - the API on http://localhost:8000, with interactive docs at http://localhost:8000/api/docs
 
-The demo usernames are printed as it starts. Each machine gets its own random password, stored as
-`SHARED_CAL_SEED_PASSWORD` in `backend/.env`, which is never committed.
+Sign in with your dev login. `backend/.env` (never committed) names the table and AWS profile.
 
 <details>
 <summary>Or run each half by hand</summary>
 
 ```bash
 cd backend
-cp .env.example .env              # then set SHARED_CAL_SEED_PASSWORD (10+ characters)
+cp .env.example .env
 uv sync
-uv run shared-cal seed-demo       # migrate, plus demo users and sample plans
 uv run uvicorn shared_cal.main:create_app --factory --reload --port 8000
 ```
 
@@ -72,12 +75,12 @@ npm run dev
 
 ```bash
 # backend/
-uv run pytest                        # tests (SQLite)
+uv run pytest                        # tests, against an in-memory DynamoDB (moto)
 uv run ruff check . && uv run ruff format .
-uv run alembic revision --autogenerate -m "what changed"   # after editing models.py
-uv run shared-cal migrate            # apply migrations + default categories
+uv run shared-cal init               # default categories, if there are none (deploys run this)
 uv run shared-cal create-user <username> --name <Name> --color '#d4527f'
 uv run shared-cal set-password <username>
+uv run shared-cal --env prd create-user <username>   # same, in prd (shared-cal-prd-admin login)
 
 # frontend/
 npm run lint && npm run typecheck && npm test
@@ -92,8 +95,12 @@ npm run build
   lanes, and the number of lanes adapts to the row height.
 - **Month colours** are all distinct and ordered so neighbouring months always contrast, in every
   layout. A test enforces it.
+- **Data** lives in one DynamoDB table per environment. `backend/src/shared_cal/store.py` describes
+  the layout: each kind of record (users, sessions, categories, plans) sits in its own partition,
+  and a couple of people's plans are small enough to read in one go and filter in Python.
 - **Auth** is a server-side session behind an HttpOnly cookie, with argon2 password hashes and a
-  lockout after repeated failures. Every API route except `/api/health` needs a session.
+  lockout after repeated failures. DynamoDB deletes expired sessions by itself. Every API route
+  except `/api/health` needs a session.
 - **Deploys** (planned, see [infra/PLAN.md](infra/PLAN.md)) run in two stages. Each push to `main`
   deploys dev; a `v*` tag runs through dev first, then waits for approval before prd.
 

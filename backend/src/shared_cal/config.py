@@ -10,7 +10,12 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="SHARED_CAL_", env_file=".env", extra="ignore")
 
     env: Literal["local", "test", "dev", "prd"] = "local"
-    database_url: str = "sqlite:///./data/shared_cal.db"
+
+    # The DynamoDB table holding everything. Locally that's dev's table, reached with your SSO
+    # login; in AWS the Lambda's own role is used and no profile is set.
+    table_name: str = "shared-cal-dev"
+    aws_region: str = "eu-west-2"
+    aws_profile: str | None = None
 
     # Auth
     session_days: int = 90
@@ -22,9 +27,6 @@ class Settings(BaseSettings):
     # When set, every request must carry `X-Origin-Verify: <secret>`. CloudFront adds this header
     # in AWS so the Lambda function URL can't be called directly, bypassing the CDN.
     origin_verify_secret: str | None = None
-
-    # Password for the demo users created by `shared-cal seed-demo` (local only).
-    seed_password: str | None = None
 
 
 @lru_cache

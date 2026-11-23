@@ -230,7 +230,7 @@ resource "aws_iam_role_policy" "github_deploy_app_roles" {
 }
 
 # The most any app role can ever do, whatever policies end up attached to it: write its own logs and
-# connect to this account's DSQL clusters.
+# read and write items in the app's DynamoDB tables.
 resource "aws_iam_policy" "app_boundary" {
   name = "app-boundary"
   path = "/ci/"
@@ -244,9 +244,17 @@ resource "aws_iam_policy" "app_boundary" {
         Resource = "arn:aws:logs:${var.aws_region}:${local.account_id}:log-group:/aws/lambda/shared-cal-*"
       },
       {
-        Effect   = "Allow"
-        Action   = "dsql:DbConnect"
-        Resource = "arn:aws:dsql:${var.aws_region}:${local.account_id}:cluster/*"
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:Query",
+          "dynamodb:BatchWriteItem",
+          "dynamodb:ConditionCheckItem",
+        ]
+        Resource = "arn:aws:dynamodb:${var.aws_region}:${local.account_id}:table/shared-cal-*"
       },
     ]
   })

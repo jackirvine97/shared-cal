@@ -4,8 +4,8 @@ from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from shared_cal.config import Settings, get_settings
-from shared_cal.db import make_engine, make_session_factory
 from shared_cal.routers import auth, categories, events, users
+from shared_cal.store import Store
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -19,10 +19,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/api/openapi.json" if show_docs else None,
     )
 
-    engine = make_engine(settings.database_url)
     app.state.settings = settings
-    app.state.engine = engine
-    app.state.session_factory = make_session_factory(engine)
+    app.state.store = Store.connect(settings.table_name, settings.aws_region, settings.aws_profile)
 
     if secret := settings.origin_verify_secret:
 

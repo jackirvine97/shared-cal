@@ -52,24 +52,34 @@ locals {
 
 # ── Database ──────────────────────────────────────────────────────────────────
 
-# Serverless Postgres-compatible, scales to zero, IAM auth only: the Lambda's role is its database
-# identity, so there's no password anywhere.
-resource "aws_dsql_cluster" "main" {
+# Everything the app stores, in one table (layout in backend/src/shared_cal/store.py). On-demand,
+# so it costs nothing while idle; IAM-only, so there's no password anywhere.
+resource "aws_dynamodb_table" "main" {
+  name                        = local.name
+  billing_mode                = "PAY_PER_REQUEST"
+  hash_key                    = "pk"
+  range_key                   = "sk"
   deletion_protection_enabled = var.env == "prd"
 
-  tags = {
-    Name = local.name
+  attribute {
+    name = "pk"
+    type = "S"
   }
-}
 
-# Dev only: what `uv run pytest` runs against from a laptop, so tests never touch dev's data.
-resource "aws_dsql_cluster" "test" {
-  count = var.env == "dev" ? 1 : 0
+  attribute {
+    name = "sk"
+    type = "S"
+  }
 
-  deletion_protection_enabled = false
+  # Login sessions carry their expiry here, and DynamoDB deletes them once it's passed.
+  ttl {
+    attribute_name = "expires_ttl"
+    enabled        = true
+  }
 
-  tags = {
-    Name = "shared-cal-test"
+  # Restore to any second in the last 35 days. Costs fractions of a cent at this size.
+  point_in_time_recovery {
+    enabled = true
   }
 }
 
@@ -80,7 +90,7 @@ resource "aws_cloudwatch_log_group" "api" {
   retention_in_days = 30
 }
 
-# The API's identity in AWS: write its own logs and connect to this env's database, nothing else.
+# The API's identity in AWS: write its own logs and read and write its own table, nothing else.
 resource "aws_iam_role" "api" {
   name                 = "${local.name}-api"
   path                 = "/app/"
@@ -109,10 +119,18 @@ resource "aws_iam_role_policy" "api" {
         Resource = "${aws_cloudwatch_log_group.api.arn}:*"
       },
       {
-        # DbConnect (not DbConnectAdmin): the API signs in as the limited shared_cal_app role.
-        Effect   = "Allow"
-        Action   = "dsql:DbConnect"
-        Resource = aws_dsql_cluster.main.arn
+        # Item reads and writes only: no scans, and no changes to the table itself.
+        Effect = "Allow"
+        Action = [
+          "dynamodb:GetItem",
+          "dynamodb:PutItem",
+          "dynamodb:UpdateItem",
+          "dynamodb:DeleteItem",
+          "dynamodb:Query",
+          "dynamodb:BatchWriteItem",
+          "dynamodb:ConditionCheckItem",
+        ]
+        Resource = aws_dynamodb_table.main.arn
       },
     ]
   })
@@ -137,18 +155,13 @@ resource "aws_lambda_function" "api" {
   environment {
     variables = {
       SHARED_CAL_ENV                  = var.env
-      SHARED_CAL_DSQL_ENDPOINT        = local.dsql_endpoint
-      SHARED_CAL_DSQL_USER            = "shared_cal_app"
+      SHARED_CAL_TABLE_NAME           = aws_dynamodb_table.main.name
       SHARED_CAL_COOKIE_SECURE        = "true"
       SHARED_CAL_ORIGIN_VERIFY_SECRET = random_password.origin_verify.result
     }
   }
 
   depends_on = [aws_iam_role_policy.api]
-}
-
-locals {
-  dsql_endpoint = "${aws_dsql_cluster.main.identifier}.dsql.${var.aws_region}.on.aws"
 }
 
 # Called only by CloudFront. There's no IAM auth here because CloudFront's signing (OAC) would make

@@ -4,12 +4,11 @@ version = "0.1.0"
 description = "API for Jack & Liv's shared year planner"
 requires-python = ">=3.13,<3.14"
 dependencies = [
-    "alembic>=1.14",
     "argon2-cffi>=23.1",
+    "boto3>=1.44.9",
     "fastapi>=0.115",
-    "psycopg[binary]>=3.2",
+    "mangum>=0.22.0",
     "pydantic-settings>=2.6",
-    "sqlalchemy>=2.0.36",
     "uvicorn[standard]>=0.32",
 ]
 
@@ -19,6 +18,7 @@ shared-cal = "shared_cal.cli:main"
 [dependency-groups]
 dev = [
     "httpx2>=2.16.2",
+    "moto[dynamodb]>=5.2.6",
     "pytest>=8.3",
     "ruff>=0.8",
 ]
@@ -45,4 +45,6 @@ extend-immutable-calls = ["fastapi.Depends", "fastapi.Query", "fastapi.File", "f
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Mangum asks asyncio for a loop the old way; harmless on Python 3.13 (Lambda's runtime).
+filterwarnings = ["ignore:There is no current event loop:DeprecationWarning"]
 addopts = "-q"

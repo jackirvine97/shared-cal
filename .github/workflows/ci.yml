@@ -15,25 +15,8 @@ concurrency:
 
 jobs:
   backend:
-    name: Backend (${{ matrix.db }})
+    name: Backend
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        db: [sqlite, postgres]
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: shared_cal
-          POSTGRES_PASSWORD: shared_cal
-          POSTGRES_DB: shared_cal_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U shared_cal"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-    env:
-      TEST_DATABASE_URL: ${{ matrix.db == 'postgres' && 'postgresql+psycopg://shared_cal:shared_cal@localhost:5432/shared_cal_test' || '' }}
     defaults:
       run:
         working-directory: backend
@@ -53,6 +36,7 @@ jobs:
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      # DynamoDB is faked in memory (moto): no database to start and no AWS access needed.
       - run: uv run pytest
 
   frontend:

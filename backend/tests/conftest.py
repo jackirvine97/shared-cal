@@ -1,58 +1,65 @@
-import os
 from collections.abc import Iterator
 
+import boto3
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from moto import mock_aws
 
 from shared_cal.config import Settings
-from shared_cal.db import Base
 from shared_cal.main import create_app
-from shared_cal.models import Category, User
 from shared_cal.security import hash_password
+from shared_cal.store import Store
 
 PASSWORD = "correct-horse-battery"
+TABLE = "shared-cal-test"
+REGION = "eu-west-2"
 
 
-@pytest.fixture
-def settings(tmp_path) -> Settings:
-    # CI also runs the suite against Postgres by setting TEST_DATABASE_URL.
-    url = os.environ.get("TEST_DATABASE_URL") or f"sqlite:///{tmp_path}/test.db"
-    return Settings(
-        _env_file=None,
-        env="test",
-        database_url=url,
+def create_table(name: str = TABLE) -> None:
+    """The same shape infra/app gives the real tables."""
+    boto3.client("dynamodb", region_name=REGION).create_table(
+        TableName=name,
+        BillingMode="PAY_PER_REQUEST",
+        AttributeDefinitions=[
+            {"AttributeName": "pk", "AttributeType": "S"},
+            {"AttributeName": "sk", "AttributeType": "S"},
+        ],
+        KeySchema=[
+            {"AttributeName": "pk", "KeyType": "HASH"},
+            {"AttributeName": "sk", "KeyType": "RANGE"},
+        ],
     )
 
 
 @pytest.fixture
-def app(settings: Settings) -> Iterator[FastAPI]:
-    app = create_app(settings)
-    engine = app.state.engine
-    Base.metadata.drop_all(engine)
-    Base.metadata.create_all(engine)
-    with app.state.session_factory() as db:
-        db.add_all(
-            [
-                User(
-                    username="jack",
-                    display_name="Jack",
-                    color="#3f6fd8",
-                    password_hash=hash_password(PASSWORD),
-                ),
-                User(
-                    username="liv",
-                    display_name="Liv",
-                    color="#d4527f",
-                    password_hash=hash_password(PASSWORD),
-                ),
-                Category(name="Travel", color="#8fa8e8", sort_order=0),
-            ]
-        )
-        db.commit()
-    yield app
-    Base.metadata.drop_all(engine)
-    engine.dispose()
+def settings() -> Settings:
+    return Settings(_env_file=None, env="test", table_name=TABLE, aws_region=REGION)
+
+
+@pytest.fixture
+def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """An in-memory stand-in for DynamoDB (moto): nothing to run, and nothing reaches AWS."""
+    for var in ("AWS_PROFILE", "AWS_SESSION_TOKEN"):
+        monkeypatch.delenv(var, raising=False)
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    with mock_aws():
+        create_table()
+        yield
+
+
+@pytest.fixture
+def store(aws: None) -> Store:
+    return Store.connect(TABLE, REGION)
+
+
+@pytest.fixture
+def app(settings: Settings, store: Store) -> FastAPI:
+    store.create_user("jack", "Jack", "#3f6fd8", hash_password(PASSWORD))
+    store.create_user("liv", "Liv", "#d4527f", hash_password(PASSWORD))
+    store.create_category("Travel", "#8fa8e8", 0)
+    return create_app(settings)
 
 
 def _login(app: FastAPI, username: str) -> TestClient:

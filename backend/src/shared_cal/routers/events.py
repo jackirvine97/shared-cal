@@ -1,13 +1,10 @@
-from collections.abc import Sequence
 from datetime import date
 
 from fastapi import APIRouter, HTTPException, Query, status
-from sqlalchemy import select, update
 
-from shared_cal.db import utcnow
 from shared_cal.deps import DB, CurrentUser
-from shared_cal.models import Category, Event, User
 from shared_cal.schemas import EventIn, EventOut, EventPatch, RetagRequest, RetagResult
+from shared_cal.store import Event, utcnow
 
 router = APIRouter(prefix="/api/events", tags=["events"])
 
@@ -16,16 +13,16 @@ REQUIRED_FIELDS = ("title", "start_date", "end_date")
 
 
 def get_event_or_404(db: DB, event_id: int) -> Event:
-    event = db.get(Event, event_id)
+    event = db.get_event(event_id)
     if event is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Event not found")
     return event
 
 
 def _check_references(db: DB, category_id: int | None, person_id: int | None) -> None:
-    if category_id is not None and db.get(Category, category_id) is None:
+    if category_id is not None and db.get_category(category_id) is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown category")
-    if person_id is not None and db.get(User, person_id) is None:
+    if person_id is not None and db.get_user(person_id) is None:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown person")
 
 
@@ -35,46 +32,42 @@ def list_events(
     _: CurrentUser,
     start: date = Query(description="First day of the window (inclusive)"),
     end: date = Query(description="Last day of the window (inclusive)"),
-) -> Sequence[Event]:
+) -> list[Event]:
     if end < start:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "end must be on or after start")
     if (end - start).days > MAX_RANGE_DAYS:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, "Window too large")
-    stmt = (
-        select(Event)
-        .where(Event.start_date <= end, Event.end_date >= start)
-        .order_by(Event.start_date, Event.end_date.desc(), Event.id)
-    )
-    return db.scalars(stmt).all()
+    overlapping = [e for e in db.list_events() if e.start_date <= end and e.end_date >= start]
+    # Earliest first; on the same day, longer plans first so they take the top lanes.
+    return sorted(overlapping, key=lambda e: (e.start_date, -e.end_date.toordinal(), e.id))
 
 
 @router.get("/uncategorised", response_model=list[EventOut])
-def list_uncategorised(db: DB, _: CurrentUser) -> Sequence[Event]:
+def list_uncategorised(db: DB, _: CurrentUser) -> list[Event]:
     """Every plan in "Other" (no category), across all years — the re-tag queue."""
-    stmt = select(Event).where(Event.category_id.is_(None)).order_by(Event.start_date, Event.id)
-    return db.scalars(stmt).all()
+    queue = [e for e in db.list_events() if e.category_id is None]
+    return sorted(queue, key=lambda e: (e.start_date, e.id))
 
 
 @router.post("/retag", response_model=RetagResult)
 def retag_events(body: RetagRequest, db: DB, user: CurrentUser) -> RetagResult:
     """Give several plans the same category at once (category_id=null moves them to Other)."""
     _check_references(db, body.category_id, None)
-    result = db.execute(
-        update(Event)
-        .where(Event.id.in_(body.event_ids))
-        .values(category_id=body.category_id, updated_by_id=user.id, updated_at=utcnow())
-    )
-    db.commit()
-    return RetagResult(updated=result.rowcount)
+    wanted = set(body.event_ids)
+    events = [e for e in db.list_events() if e.id in wanted]
+    now = utcnow()
+    for event in events:
+        event.category_id = body.category_id
+        event.updated_by_id = user.id
+        event.updated_at = now
+    db.save_events(events)
+    return RetagResult(updated=len(events))
 
 
 @router.post("", response_model=EventOut, status_code=status.HTTP_201_CREATED)
 def create_event(body: EventIn, db: DB, user: CurrentUser) -> Event:
     _check_references(db, body.category_id, body.person_id)
-    event = Event(**body.model_dump(), created_by_id=user.id, updated_by_id=user.id)
-    db.add(event)
-    db.commit()
-    return event
+    return db.create_event(**body.model_dump(), created_by_id=user.id, updated_by_id=user.id)
 
 
 @router.get("/{event_id}", response_model=EventOut)
@@ -102,11 +95,11 @@ def update_event(event_id: int, body: EventPatch, db: DB, user: CurrentUser) -> 
     for field, value in changes.items():
         setattr(event, field, value)
     event.updated_by_id = user.id
-    db.commit()
+    event.updated_at = utcnow()
+    db.save_event(event)
     return event
 
 
 @router.delete("/{event_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_event(event_id: int, db: DB, _: CurrentUser) -> None:
-    db.delete(get_event_or_404(db, event_id))
-    db.commit()
+    db.delete_event(get_event_or_404(db, event_id).id)
