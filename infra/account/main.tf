@@ -103,46 +103,6 @@ resource "aws_iam_openid_connect_provider" "github" {
   client_id_list = ["sts.amazonaws.com"]
 }
 
-# `terraform plan` on pull requests: read-only, plus the lock file Terraform writes while planning.
-resource "aws_iam_role" "github_plan" {
-  name = "github-plan"
-  path = "/ci/"
-
-  assume_role_policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect    = "Allow"
-      Principal = { Federated = aws_iam_openid_connect_provider.github.arn }
-      Action    = "sts:AssumeRoleWithWebIdentity"
-      Condition = {
-        StringEquals = {
-          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
-          "token.actions.githubusercontent.com:sub" = "${local.repo}:pull_request"
-        }
-      }
-    }]
-  })
-}
-
-resource "aws_iam_role_policy_attachment" "github_plan_read_only" {
-  role       = aws_iam_role.github_plan.name
-  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
-}
-
-resource "aws_iam_role_policy" "github_plan_state_lock" {
-  name = "state-lock"
-  role = aws_iam_role.github_plan.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [{
-      Effect   = "Allow"
-      Action   = ["s3:PutObject", "s3:DeleteObject"]
-      Resource = "arn:aws:s3:::${local.state_bucket}/*.tflock"
-    }]
-  })
-}
-
 # deploy.yml: the app's Terraform, migrations, uploads and cache invalidation. PowerUserAccess covers
 # every service except IAM, Organizations and account settings. IAM is granted separately below, for
 # the app's own roles only.
