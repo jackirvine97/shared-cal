@@ -7,7 +7,7 @@ import { SettingsPage } from './components/settings/SettingsPage'
 import { ToastProvider } from './components/ToastProvider'
 import { ApiError, errorMessage, isUnauthorized } from './lib/api'
 import { todayKey } from './lib/dates'
-import { keys, useMe } from './lib/queries'
+import { keys, useEnv, useMe } from './lib/queries'
 import { goBackOr, useRoute } from './lib/route'
 
 // Any request that comes back 401 (e.g. the session expired) drops you back to the sign-in page.
@@ -66,12 +66,23 @@ function Gate() {
   )
 }
 
+function EnvBanner() {
+  const env = useEnv().data
+  if (!env || env === 'prd') return null
+  return (
+    <div className="env-banner">
+      <span>{env}</span>
+    </div>
+  )
+}
+
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <ToastProvider>
         <Gate />
       </ToastProvider>
+      <EnvBanner />
     </QueryClientProvider>
   )
 }
