@@ -1,10 +1,15 @@
 import type { CalEvent, DateKey } from './types'
 
-/** Pixel geometry shared by the CSS and the lane maths. Keep in sync with --daynum-h etc. */
-export const DAYNUM_H = 16
-export const LANE_H = 14
-export const BAR_H = 13
-export const MAX_LANES = 4
+/** Pixel sizes shared by the CSS and the lane maths. Keep in sync with the .day__num styles. */
+export interface Geometry {
+  dayNum: number
+  lane: number
+  bar: number
+  maxLanes: number
+}
+
+export const YEAR_GEOMETRY: Geometry = { dayNum: 16, lane: 14, bar: 13, maxLanes: 4 }
+export const MONTH_GEOMETRY: Geometry = { dayNum: 26, lane: 20, bar: 18, maxLanes: 12 }
 
 export interface Segment {
   event: CalEvent
@@ -23,8 +28,8 @@ export interface WeekLayout {
 }
 
 /** How many bar lanes fit in a week row of the given height. */
-export function lanesForHeight(rowHeight: number): number {
-  return Math.max(1, Math.min(MAX_LANES, Math.floor((rowHeight - DAYNUM_H - 1) / LANE_H)))
+export function lanesForHeight(rowHeight: number, g: Geometry = YEAR_GEOMETRY): number {
+  return Math.max(1, Math.min(g.maxLanes, Math.floor((rowHeight - g.dayNum - 1) / g.lane)))
 }
 
 /**

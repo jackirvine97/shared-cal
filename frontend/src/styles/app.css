@@ -261,10 +261,12 @@
   margin-bottom: 7px;
 }
 
-.month__name span {
+.month__name span,
+.month__name button {
   display: block;
   width: 78%;
   padding: 3px 0 2px;
+  border: 0;
   border-radius: 999px;
   background: var(--month);
   color: #2b2720;
@@ -272,6 +274,10 @@
   letter-spacing: 0.1em;
   text-align: center;
   text-transform: uppercase;
+}
+
+.month__name button:hover {
+  filter: brightness(0.94) saturate(1.2);
 }
 
 .month__weekdays {
@@ -492,7 +498,8 @@ button.day--selected:hover {
   .week--empty {
     display: none;
   }
-  .month__name span {
+  .month__name span,
+  .month__name button {
     width: 100%;
     padding: 5px 0 4px;
     font-size: 14px;
@@ -502,6 +509,120 @@ button.day--selected:hover {
   }
   .day__num {
     font-size: 11px;
+  }
+}
+
+/* ── One month, full size ────────────────────────────────────────────────── */
+
+.month-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.month-nav > .btn {
+  justify-self: start;
+}
+
+.month-nav__title {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.month-nav__title h2 {
+  min-width: 10.5em;
+  padding: 5px 16px 4px;
+  border-radius: 999px;
+  background: var(--month);
+  color: #2b2720;
+  font: 600 15px/1.25 var(--font-serif);
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.year--month {
+  display: block;
+}
+
+.year--month .month {
+  min-height: calc(100dvh - var(--topbar-h) - 70px);
+}
+
+.year--month .month__name,
+.year--month .week--empty {
+  display: none;
+}
+
+.year--month .month__weekdays {
+  padding-bottom: 5px;
+  font-size: 11px;
+}
+
+.year--month .month__weeks {
+  grid-template-rows: none;
+  grid-auto-rows: minmax(96px, 1fr);
+  border-radius: 10px;
+}
+
+.year--month .day__num {
+  top: 6px;
+  left: 7px;
+  font-size: 13px;
+  line-height: 16px;
+}
+
+.year--month .day--today .day__num {
+  top: 5px;
+  left: 4px;
+  min-width: 22px;
+  height: 18px;
+  padding: 0 5px;
+  line-height: 18px;
+}
+
+.year--month .day__more {
+  top: 7px;
+  right: 6px;
+  font-size: 11px;
+}
+
+.year--month .bar {
+  gap: 5px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+
+.year--month .bar__who {
+  width: 15px;
+  height: 15px;
+  font-size: 9px;
+}
+
+.bar__time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+
+@media (max-width: 599px) {
+  .month-nav {
+    grid-template-columns: auto 1fr;
+  }
+  .month-nav__title {
+    justify-self: end;
+  }
+  .month-nav__title h2 {
+    min-width: 0;
+    font-size: 13px;
+  }
+  .year--month .bar {
+    padding: 0 3px;
+    font-size: 10.5px;
   }
 }
 

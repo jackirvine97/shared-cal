@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { eventsOnDay, lanesForHeight, layoutWeek } from './layout'
+import { MONTH_GEOMETRY, eventsOnDay, lanesForHeight, layoutWeek } from './layout'
 import type { CalEvent } from './types'
 
 let nextId = 1
@@ -85,6 +85,7 @@ describe('lanesForHeight', () => {
     expect(lanesForHeight(46)).toBe(2)
     expect(lanesForHeight(60)).toBe(3)
     expect(lanesForHeight(400)).toBe(4)
+    expect(lanesForHeight(120, MONTH_GEOMETRY)).toBe(4)
   })
 })
 

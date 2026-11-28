@@ -1,6 +1,7 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
 
-import { formatDayMonthYear } from '../lib/dates'
+import { MONTH_COLORS } from '../lib/colors'
+import { MONTHS, formatDayMonthYear, keyOf, monthOf } from '../lib/dates'
 import { isTyping, usePersistentState, useYearParam } from '../lib/hooks'
 import { useCategories, useUsers, useYearEvents } from '../lib/queries'
 import type { DateKey, Filters, User } from '../lib/types'
@@ -36,6 +37,7 @@ export function Planner({
   const [filters, setFilters] = usePersistentState<Filters>('shared-cal:filters', DEFAULT_FILTERS)
   const [panel, setPanel] = useState<Panel>({ kind: 'none' })
   const [rangeAnchor, setRangeAnchor] = useState<DateKey | null>(null)
+  const [month, setMonth] = useState<number | null>(null)
 
   const catById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
   const userById = useMemo(() => new Map(users.map((u) => [u.id, u])), [users])
@@ -60,28 +62,57 @@ export function Planner({
   }, [])
   const newOn = useCallback(
     (day?: DateKey) => {
-      const d = day ?? (year === thisYear ? today : `${year}-01-01`)
+      const inView = year === thisYear && (month === null || month === monthOf(today))
+      const d = day ?? (inView ? today : keyOf(year, month ?? 0, 1))
       setPanel({ kind: 'new', start: d, end: d })
     },
-    [year, thisYear, today],
+    [year, month, thisYear, today],
   )
 
-  // Keyboard: ←/→ change year, N new plan, T back to this year, Esc leaves range mode.
+  const openMonth = useCallback((m: number) => {
+    setMonth(m)
+    window.scrollTo(0, 0)
+  }, [])
+  const closeMonth = useCallback((m: number) => {
+    setMonth(null)
+    requestAnimationFrame(() =>
+      document.getElementById(`month-${m + 1}`)?.scrollIntoView({ block: 'start' }),
+    )
+  }, [])
+  const stepMonth = useCallback(
+    (m: number, delta: number) => {
+      const next = m + delta
+      if (next < 0 || next > 11) setYear(year + Math.sign(delta))
+      setMonth((next + 12) % 12)
+    },
+    [year, setYear],
+  )
+
+  // Keyboard: ←/→ year (or month), N new plan, T today, Esc leaves range mode, then the month.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setRangeAnchor(null)
+      if (e.key === 'Escape') {
+        if (rangeAnchor) setRangeAnchor(null)
+        else if (month !== null && panel.kind === 'none') closeMonth(month)
+      }
       if (panel.kind !== 'none' || isTyping(e.target) || e.metaKey || e.ctrlKey || e.altKey) return
-      if (e.key === 'ArrowLeft') setYear(year - 1)
-      else if (e.key === 'ArrowRight') setYear(year + 1)
-      else if (e.key === 't') setYear(thisYear)
-      else if (e.key === 'n') {
+      if (e.key === 'ArrowLeft') {
+        if (month === null) setYear(year - 1)
+        else stepMonth(month, -1)
+      } else if (e.key === 'ArrowRight') {
+        if (month === null) setYear(year + 1)
+        else stepMonth(month, 1)
+      } else if (e.key === 't') {
+        setYear(thisYear)
+        if (month !== null) setMonth(monthOf(today))
+      } else if (e.key === 'n') {
         e.preventDefault()
         newOn()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [panel.kind, year, thisYear, setYear, newOn])
+  }, [panel.kind, rangeAnchor, month, year, thisYear, today, setYear, newOn, closeMonth, stepMonth])
 
   const editing = panel.kind === 'event' ? allEvents.find((e) => e.id === panel.id) : undefined
 
@@ -159,11 +190,42 @@ export function Planner({
             </button>
           </div>
         )}
+        {month !== null && (
+          <div className="month-nav" style={{ '--month': MONTH_COLORS[month] } as CSSProperties}>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => closeMonth(month)}>
+              <Icon name="back" size={16} />
+              {year}
+            </button>
+            <div className="month-nav__title">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => stepMonth(month, -1)}
+                aria-label={`Go to ${MONTHS[(month + 11) % 12]}`}
+              >
+                <Icon name="chevron-left" />
+              </button>
+              <h2>
+                {MONTHS[month]} {year}
+              </h2>
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={() => stepMonth(month, 1)}
+                aria-label={`Go to ${MONTHS[(month + 1) % 12]}`}
+              >
+                <Icon name="chevron-right" />
+              </button>
+            </div>
+          </div>
+        )}
         <YearGrid
           year={year}
           today={today}
           events={events}
           rangeAnchor={rangeAnchor}
+          focusMonth={month}
+          onOpenMonth={openMonth}
           onOpenDay={openDay}
           onOpenEvent={openEvent}
           onSelectRange={selectRange}
@@ -171,8 +233,8 @@ export function Planner({
           userById={userById}
         />
         <p className="hint hint--desktop">
-          Tip: drag across days to plan a trip · <kbd>N</kbd> new · <kbd>←</kbd> <kbd>→</kbd> change
-          year
+          Tip: drag across days to plan a trip · <kbd>N</kbd> new · <kbd>←</kbd> <kbd>→</kbd> change{' '}
+          {month === null ? 'year · click a month’s name to open it' : 'month · Esc back to the year'}
         </p>
       </main>
 
