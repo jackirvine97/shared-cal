@@ -1,11 +1,12 @@
-# One run, two stages. Every push to main deploys dev. A v* tag on a commit that's on main deploys
-# dev first, waits for an approval, then deploys the same build to prd.
+# One run, two stages. Every push to main deploys dev. A release tag (semantic version, e.g. v1.2.0)
+# on a commit that's on main deploys dev first, waits for an approval, then deploys the same build to
+# prd. Tags that aren't vMAJOR.MINOR.PATCH don't start a deploy.
 name: Deploy
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
     paths-ignore: ["**.md", "docs/**"]
 
 permissions:

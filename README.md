@@ -105,7 +105,7 @@ npm run build
   under `/api` and the built web app for every other path, so there's no CORS and the cookie is
   first-party. Hashed assets are cached for a year; `index.html` is checked on every load.
 - **Deploys** (`.github/workflows/deploy.yml`, details in [infra/PLAN.md](infra/PLAN.md)) run in
-  two stages. Each push to `main` deploys dev; a `v*` tag runs through dev first, then waits for
+  two stages. Each push to `main` deploys dev; a release tag (`v1.2.0`) runs through dev first, then waits for
   approval before prd.
 
 ## iCloud Drive note

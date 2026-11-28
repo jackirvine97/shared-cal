@@ -237,7 +237,7 @@ with the commands to run it by hand.
 ## CI/CD
 
 GitHub Actions, OIDC into AWS (no stored keys). Deploys are **one pipeline run with two stages,
-dev then prd**. Every run goes through dev; prd only runs for a `v*` tag, after an approval.
+dev then prd**. Every run goes through dev; prd only runs for a release tag, after an approval.
 
 ```mermaid
 flowchart LR
@@ -247,35 +247,40 @@ flowchart LR
   subgraph RUN["deploy.yml — one run"]
     direction LR
     BUILD["build once<br/>one Lambda zip: API + web app"] --> DEV["stage 1: dev account<br/>tf apply · init · smoke test"]
-    DEV --> GATE{{"v* tag?<br/>+ approval"}}
+    DEV --> GATE{{"release tag?<br/>+ approval"}}
     GATE -->|approved| PRD["stage 2: prd account<br/>same build · same steps · smoke test"]
   end
 
   M[Push to main] --> BUILD
-  T[Push tag v2026.11.22] --> BUILD
+  T[Push tag v1.2.0] --> BUILD
 ```
 
-**`deploy.yml`**, triggered by `push` to `main` and by `v*` tags:
+**`deploy.yml`**, triggered by `push` to `main` and by release tags (`vMAJOR.MINOR.PATCH`):
 
 | Job | Runs when | Does |
 |---|---|---|
 | `build` | always | Runs the tests, then builds the web app and the Lambda zip **once** (uv, `aarch64-manylinux_2_28` wheels for Python 3.13, web build under `web/`), as a workflow artifact |
 | `deploy-dev` | always, after `build` | Assumes the dev account's deploy role → copies the build into dev's artifacts bucket under the commit SHA → `terraform apply -var release=$SHA` → `shared-cal --env dev init` (default categories if the table is new) → `curl` the health check and the app page |
-| `approve-prd` | only for `v*` tags, after dev is green | Checks the tagged commit is on `main` (no deploying unmerged branches), then **waits for your approval** |
+| `approve-prd` | only for release tags, after dev is green | Checks the tagged commit is on `main` (no deploying unmerged branches), then **waits for your approval** |
 | `deploy-prd` | after approval | Assumes the prd account's deploy role and runs the same steps with the *same build* dev just ran, then a smoke test |
 
-- Pushing to `main` deploys dev only. Releasing means tagging a commit that's on `main`
-  (`git tag v2026.11.22 && git push --tags`). That run re-deploys that exact build to dev first, then
-  pauses for approval before prd.
+- Pushing to `main` deploys dev only. Releasing means tagging a commit that's on `main` with the
+  next [semantic version](https://semver.org) and pushing the tag
+  (`git tag -a v1.2.0 -m "…" && git push origin v1.2.0`). That run re-deploys that exact commit to
+  dev first, then pauses for approval before prd. Not every merge is a release: only the commits you
+  tag reach prd.
+- Versions: **patch** (`v1.2.1`) for fixes, **minor** (`v1.3.0`) for new features, **major**
+  (`v2.0.0`) for changes that need care, like reshaping stored data. Only `vMAJOR.MINOR.PATCH` tags
+  start a deploy.
 - `concurrency` groups per env stop two applies overlapping. Rollback means tagging an older
-  commit; its build is still in each account's artifacts bucket.
+  commit with the next patch version; it goes through dev, approval and prd like any release.
 
 **The approval step.** GitHub's native approval (an environment with a required reviewer and an
 *Approve* button on the run) needs the repo to be **public** (or a paid plan), so it has two phases:
 
 | | While private (until go-live) | Once public |
 |---|---|---|
-| Approval | The run opens a GitHub issue, *"Approve prd deploy of v2026.11.22"*, and waits until you comment `approve` (or `deny`). Uses `trstringer/manual-approval`, pinned to a commit SHA | `approve-prd` uses `environment: prd` with you as required reviewer: one click on the run page |
+| Approval | The run opens a GitHub issue, *"Deploy v1.2.0 to prd"*, and waits until you comment `approve` (or `deny`). Uses `trstringer/manual-approval`, pinned to a commit SHA | `approve-prd` uses `environment: prd` with you as required reviewer: one click on the run page |
 | Waiting cost | The waiting job uses Actions minutes (2,000 free/month on private repos), so it times out after 60 min | Free; waiting doesn't use minutes, and public repos have unlimited minutes |
 
 Switching from one to the other is a few lines in `deploy.yml`, done as part of going public.
