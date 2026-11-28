@@ -25,6 +25,7 @@ Tests: `uv run pytest` in `backend/`, `npm test` in `frontend/`.
 ## Logins
 
 > This is a personal convienance project. It does not aim to present a best practice authentication flow.
+e
 
 ```bash
 cd backend
