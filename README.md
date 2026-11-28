@@ -87,6 +87,21 @@ npm run lint && npm run typecheck && npm test
 npm run build
 ```
 
+## Releasing
+
+Every push to `main` deploys dev. To release a commit that's on `main` to prd, tag it with the next
+[semantic version](https://semver.org) (patch for fixes, minor for features, major for changes to
+stored data) and push the tag:
+
+```bash
+git tag -a v1.1.0 -m "Short summary"
+git push origin v1.1.0
+```
+
+The run deploys that commit to dev, then opens a GitHub issue, *Deploy v1.1.0 to prd*, and waits up
+to an hour. Comment `approve` (or `deny`) on it to continue. Details in
+[infra/PLAN.md](infra/PLAN.md#cicd).
+
 ## How it fits together
 
 - **Dates** are plain `YYYY-MM-DD` calendar days end to end, and `end_date` is inclusive, so time
