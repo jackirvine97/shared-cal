@@ -1,5 +1,7 @@
 # shared-cal
 
+> Shared cal is a personal project which helps with life admin. Where possible it aims to honour AWS / infrastrcuture best practices - this is in particular true with regard to secrets, AWS permissioning and deployment. However, in places, such as authentication, it does not - this is purely as it is a low-risk project with no sensitive data.
+
 A shared year planner for two: the whole year on one page, on a laptop or a phone.
 
 <p align="center">
