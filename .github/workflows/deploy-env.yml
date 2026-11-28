@@ -22,6 +22,7 @@ jobs:
     name: Deploy ${{ inputs.env }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    environment: ${{ inputs.env }}
     # One deploy per env at a time; a newer run waits rather than cancelling one mid-apply.
     concurrency:
       group: deploy-${{ inputs.env }}
