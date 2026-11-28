@@ -78,8 +78,6 @@ jobs:
       env: dev
       role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN_DEV }}
 
-  # Release tags only. The approval itself is on the prd job: its GitHub environment waits for your
-  # review before the job starts.
   check-release:
     name: Release check
     if: startsWith(github.ref, 'refs/tags/v')
