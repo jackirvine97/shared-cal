@@ -1,7 +1,6 @@
 # Infra plan — shared-cal on AWS
 
-Status: **Terraform written, accounts and CI access applied; the app itself deploys on the first
-pipeline run.** Decided: **DynamoDB** (Aurora DSQL was the first choice, but AWS refuses to create
+Status: **Live in dev and prd (`v1.0.0`), deployed by the pipeline.** Decided: **DynamoDB** (Aurora DSQL was the first choice, but AWS refuses to create
 DSQL clusters on these new accounts; see [Why DynamoDB](#why-dynamodb)), region **London
 (`eu-west-2`)**, **no CloudFront for now** (AWS won't create distributions on these accounts until
 they're verified; see [Why no CloudFront](#why-no-cloudfront)), so **no custom domain** (Lambda's
@@ -401,8 +400,8 @@ Still to do:
    `shared-cal-prd-admin`.
 4. `infra/bootstrap`, then `infra/account`, in each account, run from your laptop with that
    account's profile (the commands are at the top of each `main.tf`). Both stay laptop-only.
-   *Done for dev and prd.* `infra/account` must be re-applied to prd for the DynamoDB permissions
-   cap (`app-boundary`) before the first prd deploy; dev's is done.
+   *Done for dev and prd* (prd re-applied 2026-11-28 for the DynamoDB permissions cap and the
+   immutable OIDC subject).
 5. Add repo variables `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN_DEV` and `AWS_DEPLOY_ROLE_ARN_PRD`. They
    aren't secrets. *Done.* The plan-role ARNs join them with `infra.yml`.
 6. `deploy.yml` (written), then push to `main`: dev deploys in one go (table, Lambda with the web
@@ -410,7 +409,7 @@ Still to do:
 7. Copy the local plan into dev's table, delete the old SQLite file. *Copied; the file goes once
    dev is confirmed in the browser.*
 8. Create your logins on dev, try it on your phones, then tag a release, approve it, and prd goes
-   live.
+   live. *`v1.0.0` released to prd 2026-11-28; prd logins still to create.*
 9. **Once prd is live, go public.** Re-run the history scan for secrets, flip visibility to public,
    then turn on:
    - the `main` ruleset (PRs only, the two CI checks required, no force pushes or deletion)
