@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 
 /**
  * Two pages don't justify a router library: the path lives in history, and navigate() pushes.
- * CloudFront (and Vite in dev) serve index.html for any path, so /settings can be bookmarked.
+ * The API (and Vite in dev) serve index.html for any path, so /settings can be bookmarked.
  */
 export function useRoute() {
   const [path, setPath] = useState(window.location.pathname)

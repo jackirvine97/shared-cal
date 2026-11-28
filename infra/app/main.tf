@@ -13,10 +13,6 @@ terraform {
       source  = "hashicorp/aws"
       version = "~> 6.0"
     }
-    random = {
-      source  = "hashicorp/random"
-      version = "~> 3.6"
-    }
   }
 
   # bucket and key come from the env's account: terraform init -backend-config=envs/dev.s3.tfbackend
@@ -83,7 +79,7 @@ resource "aws_dynamodb_table" "main" {
   }
 }
 
-# ── API (Lambda) ──────────────────────────────────────────────────────────────
+# ── App (Lambda: the API and the web app) ─────────────────────────────────────
 
 resource "aws_cloudwatch_log_group" "api" {
   name              = "/aws/lambda/${local.name}-api"
@@ -136,6 +132,7 @@ resource "aws_iam_role_policy" "api" {
   })
 }
 
+# The zip holds the API and the built web app (under web/), so one function serves both.
 resource "aws_lambda_function" "api" {
   function_name = "${local.name}-api"
   role          = aws_iam_role.api.arn
@@ -154,19 +151,20 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = {
-      SHARED_CAL_ENV                  = var.env
-      SHARED_CAL_TABLE_NAME           = aws_dynamodb_table.main.name
-      SHARED_CAL_COOKIE_SECURE        = "true"
-      SHARED_CAL_ORIGIN_VERIFY_SECRET = random_password.origin_verify.result
+      SHARED_CAL_ENV           = var.env
+      SHARED_CAL_TABLE_NAME    = aws_dynamodb_table.main.name
+      SHARED_CAL_COOKIE_SECURE = "true"
+      SHARED_CAL_WEB_DIR       = "/var/task/web" # where Lambda unpacks the zip
     }
   }
 
   depends_on = [aws_iam_role_policy.api]
 }
 
-# Called only by CloudFront. There's no IAM auth here because CloudFront's signing (OAC) would make
-# browsers hash every request body. Instead CloudFront adds a secret header, and the app rejects
-# requests without it.
+# The app's address: browsers load the web app and call the API here, over HTTPS only. No IAM auth,
+# because browsers can't sign requests; the app's own login guards everything but /api/health.
+# There's no CloudFront in front: AWS won't create distributions on these accounts until they're
+# verified (infra/PLAN.md), and two people don't need a CDN.
 resource "aws_lambda_function_url" "api" {
   function_name      = aws_lambda_function.api.function_name
   authorization_type = "NONE"
@@ -187,169 +185,4 @@ resource "aws_lambda_permission" "function_url_invoke" {
   function_name            = aws_lambda_function.api.function_name
   principal                = "*"
   invoked_via_function_url = true
-}
-
-# Shared between CloudFront (sends it) and the app (checks it). Lives only in state and Lambda config.
-resource "random_password" "origin_verify" {
-  length  = 48
-  special = false
-}
-
-# ── Web (S3 + CloudFront) ─────────────────────────────────────────────────────
-
-# The built React app. Private: only this env's CloudFront distribution can read it.
-resource "aws_s3_bucket" "web" {
-  bucket = "${local.name}-web"
-}
-
-resource "aws_s3_bucket_server_side_encryption_configuration" "web" {
-  bucket = aws_s3_bucket.web.id
-
-  rule {
-    apply_server_side_encryption_by_default {
-      sse_algorithm = "AES256"
-    }
-  }
-}
-
-resource "aws_s3_bucket_public_access_block" "web" {
-  bucket                  = aws_s3_bucket.web.id
-  block_public_acls       = true
-  block_public_policy     = true
-  ignore_public_acls      = true
-  restrict_public_buckets = true
-}
-
-resource "aws_s3_bucket_policy" "web" {
-  bucket = aws_s3_bucket.web.id
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid       = "CloudFrontRead"
-        Effect    = "Allow"
-        Principal = { Service = "cloudfront.amazonaws.com" }
-        Action    = "s3:GetObject"
-        Resource  = "${aws_s3_bucket.web.arn}/*"
-        Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.main.arn } }
-      },
-      {
-        Sid       = "DenyInsecureTransport"
-        Effect    = "Deny"
-        Principal = "*"
-        Action    = "s3:*"
-        Resource  = [aws_s3_bucket.web.arn, "${aws_s3_bucket.web.arn}/*"]
-        Condition = { Bool = { "aws:SecureTransport" = "false" } }
-      },
-    ]
-  })
-
-  depends_on = [aws_s3_bucket_public_access_block.web]
-}
-
-resource "aws_cloudfront_origin_access_control" "web" {
-  name                              = "${local.name}-web"
-  origin_access_control_origin_type = "s3"
-  signing_behavior                  = "always"
-  signing_protocol                  = "sigv4"
-}
-
-# Client-side routes like /settings get the app shell. Only on the web behaviour, so the API's own
-# 404s still reach the browser.
-resource "aws_cloudfront_function" "spa" {
-  name    = "${local.name}-spa"
-  runtime = "cloudfront-js-2.0"
-  publish = true
-  code    = <<-EOT
-    function handler(event) {
-      var request = event.request;
-      if (request.uri.indexOf('.') === -1) {
-        request.uri = '/index.html';
-      }
-      return request;
-    }
-  EOT
-}
-
-data "aws_cloudfront_cache_policy" "optimized" {
-  name = "Managed-CachingOptimized"
-}
-
-data "aws_cloudfront_cache_policy" "disabled" {
-  name = "Managed-CachingDisabled"
-}
-
-# Forwards cookies, query strings and headers, except Host (function URLs reject a foreign Host).
-data "aws_cloudfront_origin_request_policy" "all_except_host" {
-  name = "Managed-AllViewerExceptHostHeader"
-}
-
-# One HTTPS origin for both the app and the API, so there's no CORS and the session cookie is a
-# plain first-party cookie.
-resource "aws_cloudfront_distribution" "main" {
-  enabled             = true
-  comment             = local.name
-  default_root_object = "index.html"
-  price_class         = "PriceClass_100"
-  http_version        = "http2and3"
-  is_ipv6_enabled     = true
-
-  origin {
-    origin_id                = "web"
-    domain_name              = aws_s3_bucket.web.bucket_regional_domain_name
-    origin_access_control_id = aws_cloudfront_origin_access_control.web.id
-  }
-
-  origin {
-    origin_id   = "api"
-    domain_name = split("/", aws_lambda_function_url.api.function_url)[2]
-
-    custom_origin_config {
-      http_port              = 80
-      https_port             = 443
-      origin_protocol_policy = "https-only"
-      origin_ssl_protocols   = ["TLSv1.2"]
-    }
-
-    custom_header {
-      name  = "X-Origin-Verify"
-      value = random_password.origin_verify.result
-    }
-  }
-
-  default_cache_behavior {
-    target_origin_id       = "web"
-    viewer_protocol_policy = "redirect-to-https"
-    allowed_methods        = ["GET", "HEAD"]
-    cached_methods         = ["GET", "HEAD"]
-    cache_policy_id        = data.aws_cloudfront_cache_policy.optimized.id
-    compress               = true
-
-    function_association {
-      event_type   = "viewer-request"
-      function_arn = aws_cloudfront_function.spa.arn
-    }
-  }
-
-  ordered_cache_behavior {
-    path_pattern             = "/api/*"
-    target_origin_id         = "api"
-    viewer_protocol_policy   = "https-only"
-    allowed_methods          = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
-    cached_methods           = ["GET", "HEAD"]
-    cache_policy_id          = data.aws_cloudfront_cache_policy.disabled.id
-    origin_request_policy_id = data.aws_cloudfront_origin_request_policy.all_except_host.id
-    compress                 = true
-  }
-
-  restrictions {
-    geo_restriction {
-      restriction_type = "none"
-    }
-  }
-
-  viewer_certificate {
-    cloudfront_default_certificate = true
-  }
 }

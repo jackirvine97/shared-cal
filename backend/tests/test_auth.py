@@ -1,7 +1,6 @@
 from fastapi.testclient import TestClient
 
 from shared_cal.config import Settings
-from shared_cal.main import create_app
 from tests.conftest import PASSWORD
 
 
@@ -49,10 +48,3 @@ def test_lockout_after_repeated_failures(anon: TestClient, settings: Settings) -
 def test_users_listed_for_who_picker(jack: TestClient) -> None:
     names = [u["display_name"] for u in jack.get("/api/users").json()]
     assert names == ["Jack", "Liv"]
-
-
-def test_origin_verify_secret_blocks_direct_calls(settings: Settings) -> None:
-    app = create_app(settings.model_copy(update={"origin_verify_secret": "s3cret"}))
-    client = TestClient(app)
-    assert client.get("/api/health").status_code == 403
-    assert client.get("/api/health", headers={"X-Origin-Verify": "s3cret"}).status_code == 200

@@ -60,11 +60,7 @@ jobs:
         run: |
           terraform init -input=false -backend-config="envs/${ENV}.s3.tfbackend"
           terraform apply -input=false -auto-approve -var-file="envs/${ENV}.tfvars" -var "release=${RELEASE}"
-          {
-            echo "url=$(terraform output -raw url)"
-            echo "web_bucket=$(terraform output -raw web_bucket)"
-            echo "distribution_id=$(terraform output -raw distribution_id)"
-          } >> "$GITHUB_OUTPUT"
+          echo "url=$(terraform output -raw url)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -79,27 +75,14 @@ jobs:
         working-directory: backend
         run: uv run --no-dev shared-cal --env "$ENV" init
 
-      # Hashed assets are cached for a year; everything else (index.html, manifest, icon) is
-      # revalidated on every load so a deploy shows up straight away.
-      - name: Upload the web app
-        env:
-          BUCKET: ${{ steps.tf.outputs.web_bucket }}
-          DISTRIBUTION: ${{ steps.tf.outputs.distribution_id }}
-        run: |
-          aws s3 sync build/web/assets "s3://${BUCKET}/assets" \
-            --cache-control "public,max-age=31536000,immutable" --only-show-errors
-          aws s3 sync build/web "s3://${BUCKET}" --exclude "assets/*" --delete \
-            --cache-control "no-cache" --only-show-errors
-          aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" \
-            --query Invalidation.Id --output text
-
+      # The web app ships inside the Lambda zip, so the apply above already deployed it.
       - name: Smoke test
         env:
           URL: ${{ steps.tf.outputs.url }}
         run: |
           for attempt in $(seq 1 20); do
             if curl -fsS "${URL}/api/health" | grep -q "\"env\":\"${ENV}\"" &&
-               curl -fsS -o /dev/null "${URL}/"; then
+               curl -fsS "${URL}/" | grep -q '<div id="root">'; then
               echo "### ${ENV} is live: ${URL}" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi

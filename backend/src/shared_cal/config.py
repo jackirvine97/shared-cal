@@ -1,4 +1,5 @@
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -24,9 +25,9 @@ class Settings(BaseSettings):
     max_failed_logins: int = 5
     lockout_minutes: int = 15
 
-    # When set, every request must carry `X-Origin-Verify: <secret>`. CloudFront adds this header
-    # in AWS so the Lambda function URL can't be called directly, bypassing the CDN.
-    origin_verify_secret: str | None = None
+    # The built web app (frontend/dist), served alongside the API. Set in AWS, where the deploy
+    # bundles it into the Lambda; unset locally, where Vite serves the app.
+    web_dir: Path | None = None
 
 
 @lru_cache

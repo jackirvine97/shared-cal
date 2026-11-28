@@ -30,8 +30,8 @@ together from a laptop or a phone.
 |---|---|
 | `frontend/` | React 19 + TypeScript (Vite, TanStack Query), plain CSS |
 | `backend/` | FastAPI on AWS Lambda, DynamoDB via boto3, Python 3.13 via pyenv, managed by uv |
-| `infra/` | Terraform for AWS: CloudFront, Lambda, DynamoDB, one account per env ([infra/PLAN.md](infra/PLAN.md)) |
-| `.github/workflows/` | CI: lint, typecheck, tests, build |
+| `infra/` | Terraform for AWS: Lambda, DynamoDB, one account per env ([infra/PLAN.md](infra/PLAN.md)) |
+| `.github/workflows/` | CI (lint, typecheck, tests, build) and deploys |
 
 ## Run it locally
 
@@ -101,6 +101,9 @@ npm run build
 - **Auth** is a server-side session behind an HttpOnly cookie, with argon2 password hashes and a
   lockout after repeated failures. DynamoDB deletes expired sessions by itself. Every API route
   except `/api/health` needs a session.
+- **Hosting** is one Lambda per environment, behind its HTTPS function URL. It serves the API
+  under `/api` and the built web app for every other path, so there's no CORS and the cookie is
+  first-party. Hashed assets are cached for a year; `index.html` is checked on every load.
 - **Deploys** (`.github/workflows/deploy.yml`, details in [infra/PLAN.md](infra/PLAN.md)) run in
   two stages. Each push to `main` deploys dev; a `v*` tag runs through dev first, then waits for
   approval before prd.

@@ -3,8 +3,9 @@
 Status: **Terraform written, accounts and CI access applied; the app itself deploys on the first
 pipeline run.** Decided: **DynamoDB** (Aurora DSQL was the first choice, but AWS refuses to create
 DSQL clusters on these new accounts; see [Why DynamoDB](#why-dynamodb)), region **London
-(`eu-west-2`)**, **no custom domain** (CloudFront's own URLs), **separate AWS accounts for dev and
-prd** with **SSO logins**, **no local database** (local dev runs against dev's table), repo stays
+(`eu-west-2`)**, **no CloudFront for now** (AWS won't create distributions on these accounts until
+they're verified; see [Why no CloudFront](#why-no-cloudfront)), so **no custom domain** (Lambda's
+own URLs), **separate AWS accounts for dev and prd** with **SSO logins**, **no local database** (local dev runs against dev's table), repo stays
 **private until prd is live**, then goes **public** with secrets kept out of it (see
 [Public repo, no secrets](#public-repo-no-secrets)).
 
@@ -15,11 +16,10 @@ prd** with **SSO logins**, **no local database** (local dev runs against dev's t
 | Accounts | **AWS Organizations.** Your existing account only manages billing and SSO; dev and prd each get their own new account (`shared-cal-dev`, `shared-cal-prd`) |
 | People access | **IAM Identity Center (SSO):** `aws sso login --profile shared-cal-dev-admin`. No access keys anywhere |
 | Local dev | API and web app run on your laptop against **dev's DynamoDB table**. No local database |
-| Frontend | React build in a private **S3** bucket behind **CloudFront** (one distribution per env) |
-| API | FastAPI on **AWS Lambda** (Python 3.13, arm64), reached via CloudFront `/api/*` → Lambda function URL |
+| Hosting | **One AWS Lambda** per env (Python 3.13, arm64) behind its HTTPS **function URL**. FastAPI answers `/api/*`; every other path gets the React build, which ships inside the same zip |
 | Database | **DynamoDB**, one on-demand table per env (`shared-cal-dev`, `shared-cal-prd`) — serverless, IAM auth, no passwords |
 | Network | **No VPC.** DynamoDB is an AWS API reached with IAM credentials, so Lambda runs outside a VPC — no NAT, no subnets, no endpoints |
-| Addresses | CloudFront's own HTTPS URLs, e.g. `https://d1abc2def3.cloudfront.net` (prd) and another for dev. No domain to buy; one can be added later |
+| Addresses | Lambda's own HTTPS URLs, e.g. `https://abc123….lambda-url.eu-west-2.on.aws` (one per env). No domain to buy |
 | Auth | The app's own login (already built): argon2 passwords, HttpOnly session cookie, lockout. No sign-up page |
 | IaC | Terraform in the ecs-deepagent style: `bootstrap/`, `account/`, `app/` roots, `main.tf` + `variables.tf`, no modules |
 | CI/CD | GitHub Actions with OIDC into each account (no AWS keys or secrets in GitHub). PRs into a protected `main` → auto-deploy **dev** → **prd** on a version tag, enforced by AWS IAM |
@@ -32,21 +32,32 @@ flowchart LR
   B[Browser<br/>phone / laptop]
 
   subgraph "per env, each in its own AWS account (dev, prd) — eu-west-2"
-    CF[CloudFront<br/>shared-cal-ENV]
-    WEB[(S3: web build)]
-    L[Lambda<br/>shared-cal-ENV-api]
+    L["Lambda function URL<br/>shared-cal-ENV-api<br/>/api/* → FastAPI · else → web build"]
     DB[(DynamoDB<br/>shared-cal-ENV)]
   end
 
-  B -->|HTTPS| CF
-  CF -->|"/* (OAC)"| WEB
-  CF -->|"/api/* + X-Origin-Verify"| L
+  B -->|HTTPS| L
   L -->|"IAM, HTTPS"| DB
 ```
 
-Everything sits on one origin per env (`https://<id>.cloudfront.net`), so there's no CORS, and the
-session cookie is a plain first-party `Secure; HttpOnly; SameSite=Lax` cookie. `cloudfront.net` is
-on the public suffix list, so the cookie is scoped to our distribution's hostname only.
+Everything sits on one origin per env (the function URL), so there's no CORS, and the session
+cookie is a plain first-party `Secure; HttpOnly; SameSite=Lax` cookie scoped to that hostname.
+
+### Why no CloudFront
+
+The plan had CloudFront in front, serving the web build from S3 and passing `/api/*` to the
+Lambda. AWS refuses to create distributions on these new accounts (*"Your account must be verified
+before you can add new CloudFront resources"*; only a support case lifts it), so the Lambda serves
+the web app itself (`backend/src/shared_cal/web.py`):
+
+- **What's the same:** one HTTPS origin, the same cookie, the same cache rules (hashed
+  `/assets/*` for a year, everything else `no-cache`), deep links like `/settings` get the app.
+- **What's lost:** edge caching (the browser cache does that job for two people), a custom domain
+  (function URLs can't have one), and compression at the edge (the app gzips instead).
+- **Cost:** each page load is a handful of Lambda calls, well inside the free allowance. New
+  accounts allow 10 at once, plenty for two people.
+- **Putting CloudFront back** later is additive: a distribution with the function URL as its only
+  origin, plus a custom domain if wanted. No app changes.
 
 ## AWS accounts and access
 
@@ -136,25 +147,21 @@ secondary indexes are needed.
 
 ### Edge details that would bite otherwise
 
-- **CloudFront → function URL:** OAC on a Lambda function URL makes *clients* send a SHA-256 of every
-  POST/PUT body, which breaks normal form posts and uploads. Instead the function URL uses
-  `authorization_type = "NONE"`, and CloudFront adds a secret `X-Origin-Verify` header that the app
-  checks (already implemented, `SHARED_CAL_ORIGIN_VERIFY_SECRET`). Direct calls get a 403.
-- The `/api/*` behaviour needs the managed **AllViewerExceptHostHeader** origin-request policy
-  (function URLs reject a forwarded `Host`) and **CachingDisabled**.
-- SPA routing (`/settings`) uses a small CloudFront Function on the default behaviour, not
-  distribution-wide error pages, which would swallow API 404s.
-- `index.html` is `no-cache`; hashed `/assets/*` are cached for a year.
+- **The function URL is public** (`authorization_type = "NONE"`): browsers can't sign requests
+  with IAM. The app's own login guards everything except `/api/health`.
+- **Page routes vs missing files:** a path with no file extension (`/settings`) gets `index.html`;
+  a missing file (`/old-icon.png`) and any unknown `/api/*` path get a real 404.
+- **Binary and gzip responses** travel base64-encoded through the function URL; Mangum handles it,
+  and a test feeds the handler real function-URL events to prove it.
 
 ## Addresses (no custom domain)
 
-Each environment gets CloudFront's default HTTPS address, e.g. `https://d1abc2def3.cloudfront.net`.
-Terraform outputs both, and the deploy workflow prints them in the run summary. On a phone, open the
+Each environment gets its function URL, e.g. `https://abc123….lambda-url.eu-west-2.on.aws`.
+Terraform outputs it, and the deploy workflow prints it in the run summary. On a phone, open the
 prd URL and use **Add to Home Screen**; the app already ships a web manifest and icon, so it opens
 like an app and nobody needs to remember the URL.
 
-Adding a domain later is additive: an ACM certificate in `us-east-1`, an `aliases` entry on the
-distribution, and one DNS record. No app changes.
+A custom domain needs CloudFront (or API Gateway) in front, so it waits for account verification.
 
 ## What lives where
 
@@ -165,7 +172,7 @@ same three Terraform roots:
 |---|---|
 | `infra/bootstrap` (laptop-only) | Terraform state bucket `shared-cal-<env>-tf-state`, which also holds bootstrap's own state |
 | `infra/account` | Build artifacts bucket, GitHub OIDC provider, the CI roles (`plan`, `deploy`) |
-| `infra/app` | DynamoDB table `shared-cal-<env>` (point-in-time recovery; deletion protection on for prd), Lambda `shared-cal-<env>-api` + IAM role, CloudFront distribution + Function, S3 web bucket (OAC), `random_password` for the origin-verify header, CloudWatch log group (30-day retention) |
+| `infra/app` | DynamoDB table `shared-cal-<env>` (point-in-time recovery; deletion protection on for prd), Lambda `shared-cal-<env>-api` (API + web app) + function URL + IAM role, CloudWatch log group (30-day retention) |
 
 The management account has no Terraform. Its few settings (Organization, Identity Center, budget)
 are made once in the console.
@@ -218,8 +225,7 @@ infra/
   login fails at `init`, because a dev login can't read the prd state bucket. AWS names interpolate
   the env: `"shared-cal-${var.env}-api"`.
 - **Provider `~> 6.0`**, the current major.
-- **`outputs.tf`** for what the workflows need: CloudFront domain, bucket names, function name and
-  table name.
+- **`outputs.tf`** for what the workflows need: the app's URL, function name and table name.
 - **Bootstrap keeps its own state in the bucket it creates**, so no state lives only on a laptop.
   The very first run in an account uses a git-ignored `local_override.tf` (the bucket doesn't
   exist yet), then `terraform init -migrate-state` moves that state into the new bucket. The steps
@@ -240,7 +246,7 @@ flowchart LR
 
   subgraph RUN["deploy.yml — one run"]
     direction LR
-    BUILD["build once<br/>api.zip + web bundle"] --> DEV["stage 1: dev account<br/>tf apply · init · s3 sync · smoke test"]
+    BUILD["build once<br/>one Lambda zip: API + web app"] --> DEV["stage 1: dev account<br/>tf apply · init · smoke test"]
     DEV --> GATE{{"v* tag?<br/>+ approval"}}
     GATE -->|approved| PRD["stage 2: prd account<br/>same build · same steps · smoke test"]
   end
@@ -253,8 +259,8 @@ flowchart LR
 
 | Job | Runs when | Does |
 |---|---|---|
-| `build` | always | Runs the tests, then builds the Lambda zip (uv, `aarch64-manylinux_2_28` wheels for Python 3.13) and the web bundle **once**, as a workflow artifact |
-| `deploy-dev` | always, after `build` | Assumes the dev account's deploy role → copies the build into dev's artifacts bucket under the commit SHA → `terraform apply -var release=$SHA` → `shared-cal --env dev init` (default categories if the table is new) → `aws s3 sync` → CloudFront invalidation → `curl /api/health` |
+| `build` | always | Runs the tests, then builds the web app and the Lambda zip **once** (uv, `aarch64-manylinux_2_28` wheels for Python 3.13, web build under `web/`), as a workflow artifact |
+| `deploy-dev` | always, after `build` | Assumes the dev account's deploy role → copies the build into dev's artifacts bucket under the commit SHA → `terraform apply -var release=$SHA` → `shared-cal --env dev init` (default categories if the table is new) → `curl` the health check and the app page |
 | `approve-prd` | only for `v*` tags, after dev is green | Checks the tagged commit is on `main` (no deploying unmerged branches), then **waits for your approval** |
 | `deploy-prd` | after approval | Assumes the prd account's deploy role and runs the same steps with the *same build* dev just ran, then a smoke test |
 
@@ -322,7 +328,6 @@ Making the repo public is safe because **nothing secret lives in it or in GitHub
 | AWS access for CI | **OIDC**: short-lived tokens, no access keys anywhere |
 | AWS access for you | **SSO** (`aws sso login`): short-lived, kept by the AWS CLI in `~/.aws`, outside the repo |
 | Database credentials | **None**: DynamoDB is called with the caller's own IAM credentials |
-| Origin-verify header secret | Terraform `random_password` (marked sensitive) → Lambda env + CloudFront header; only in encrypted state |
 | Login passwords | argon2 hashes in DynamoDB; hashed on your laptop by the CLI |
 | Local settings | The git-ignored `backend/.env`: just the profile name and the dev endpoint |
 | Terraform state | Private, encrypted, versioned S3 bucket in each account |
@@ -365,8 +370,7 @@ Done:
 
 Still to do:
 
-5. `deploy.yml`, which builds the Lambda zip (arm64 wheels) and the web bundle as part of the run.
-6. Copy the one plan from the old local SQLite file (`backend/data/`, git-ignored) into dev once
+5. Copy the one plan from the old local SQLite file (`backend/data/`, git-ignored) into dev once
    dev's table exists, then delete that file.
 
 ## Bring-up order
@@ -385,10 +389,9 @@ Still to do:
    5. **New accounts start restricted.** Both app accounts (created 2026-11-22) are refused
       DSQL `CreateCluster` in every region (hence DynamoDB), and Lambda concurrency starts at 10.
       The first dev deploy (2026-11-23) was refused CloudFront too: *"Your account must be
-      verified before you can add new CloudFront resources."* Only an *Account and billing*
-      support case from the management account lifts it. Until then every deploy stops at the
-      CloudFront distribution; everything before it (table, Lambda, function URL, web bucket)
-      is created and works.
+      verified before you can add new CloudFront resources"*, still so on 2026-11-27 after a
+      payment fix. Only an *Account and billing* support case from the management account lifts
+      it, so the Lambda serves the web app instead (see [Why no CloudFront](#why-no-cloudfront)).
 3. **You, in a terminal:** `aws configure sso` twice, making profiles `shared-cal-dev-admin` and
    `shared-cal-prd-admin`.
 4. `infra/bootstrap`, then `infra/account`, in each account, run from your laptop with that
@@ -397,9 +400,8 @@ Still to do:
    cap (`app-boundary`) before the first prd deploy; dev's is done.
 5. Add repo variables `AWS_REGION`, `AWS_DEPLOY_ROLE_ARN_DEV` and `AWS_DEPLOY_ROLE_ARN_PRD`. They
    aren't secrets. *Done.* The plan-role ARNs join them with `infra.yml`.
-6. `deploy.yml` (written), then push to `main`: dev deploys in one go (table, Lambda, CloudFront,
-   web). *Runs, signs in through OIDC and creates everything up to CloudFront, which is blocked
-   (step 2.5).*
+6. `deploy.yml` (written), then push to `main`: dev deploys in one go (table, Lambda with the web
+   app, function URL).
 7. Copy the local plan into dev's table, delete the old SQLite file. *Copied; the file goes once
    dev is confirmed in the browser.*
 8. Create your logins on dev, try it on your phones, then tag a release, approve it, and prd goes

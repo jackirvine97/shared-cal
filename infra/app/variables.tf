@@ -1,5 +1,5 @@
 variable "aws_region" {
-  description = "Region for the app's resources (CloudFront is global)"
+  description = "Region for the app's resources"
   type        = string
   default     = "eu-west-2"
 }

@@ -7,7 +7,7 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 5173,
-    // Same-origin in dev, like CloudFront in AWS: the browser only ever talks to one host.
+    // Same-origin in dev, like the Lambda in AWS: the browser only ever talks to one host.
     proxy: { '/api': 'http://127.0.0.1:8000' },
   },
   test: {

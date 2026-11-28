@@ -39,8 +39,14 @@ jobs:
           (cd backend && uv sync --locked && uv run pytest)
           (cd frontend && npm ci && npm run typecheck && npm test)
 
-      # Lambda runs Python 3.13 on arm64 (Amazon Linux 2023), so fetch wheels built for that.
-      - name: Build the API (Lambda zip)
+      - name: Build the web app
+        working-directory: frontend
+        run: npm run build
+
+      # One zip, one Lambda: the API, its dependencies, and the web app under web/, which the API
+      # serves too. Lambda runs Python 3.13 on arm64 (Amazon Linux 2023), so fetch wheels built
+      # for that.
+      - name: Build the Lambda zip
         working-directory: backend
         run: |
           mkdir -p ../out/pkg
@@ -48,15 +54,11 @@ jobs:
           uv pip install --target ../out/pkg --python-platform aarch64-manylinux_2_28 \
             --python-version 3.13 --only-binary :all: -r ../out/requirements.txt
           cp -R src/shared_cal ../out/pkg/
+          cp -R ../frontend/dist ../out/pkg/web
+          test -f ../out/pkg/web/index.html
           find ../out/pkg -name __pycache__ -type d -prune -exec rm -rf {} +
           (cd ../out/pkg && zip -qr9 ../api.zip .)
           rm -rf ../out/pkg ../out/requirements.txt
-
-      - name: Build the web app
-        working-directory: frontend
-        run: |
-          npm run build
-          cp -R dist ../out/web
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

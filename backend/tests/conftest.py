@@ -1,4 +1,5 @@
 from collections.abc import Iterator
+from pathlib import Path
 
 import boto3
 import pytest
@@ -30,6 +31,21 @@ def create_table(name: str = TABLE) -> None:
             {"AttributeName": "sk", "KeyType": "RANGE"},
         ],
     )
+
+
+APP_JS = "console.log('the year planner');\n" * 100
+
+
+@pytest.fixture
+def web_dir(tmp_path: Path) -> Path:
+    """A stand-in for frontend/dist, with a file beside it that must never be served."""
+    web = tmp_path / "web"
+    (web / "assets").mkdir(parents=True)
+    (web / "index.html").write_text("<!doctype html><title>Our year</title>")
+    (web / "assets" / "index-abc123.js").write_text(APP_JS)
+    (web / "icon.svg").write_text("<svg xmlns='http://www.w3.org/2000/svg'/>")
+    (tmp_path / "secret.txt").write_text("not for the web")
+    return web
 
 
 @pytest.fixture
