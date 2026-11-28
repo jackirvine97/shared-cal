@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { eventsOnDay, lanesForHeight, layoutWeek } from './layout'
+import { MONTH_GEOMETRY, eventsOnDay, lanesForHeight, layoutWeek } from './layout'
 import type { CalEvent } from './types'
 
 let nextId = 1
@@ -15,6 +15,8 @@ function ev(start: string, end: string, extra: Partial<CalEvent> = {}): CalEvent
     end_time: null,
     category_id: null,
     person_id: null,
+    repeats_yearly: false,
+    year_offset: 0,
     created_by_id: null,
     updated_by_id: null,
     created_at: '',
@@ -83,6 +85,7 @@ describe('lanesForHeight', () => {
     expect(lanesForHeight(46)).toBe(2)
     expect(lanesForHeight(60)).toBe(3)
     expect(lanesForHeight(400)).toBe(4)
+    expect(lanesForHeight(120, MONTH_GEOMETRY)).toBe(4)
   })
 })
 

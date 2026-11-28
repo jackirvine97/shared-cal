@@ -66,6 +66,7 @@ class Event:
     category_id: int | None = None
     # Who the event is for; None means both of us.
     person_id: int | None = None
+    repeats_yearly: bool = False
     created_by_id: int | None = None
     updated_by_id: int | None = None
     created_at: datetime = field(default_factory=utcnow)

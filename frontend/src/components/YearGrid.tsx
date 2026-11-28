@@ -17,12 +17,19 @@ import {
   daysInMonth,
   formatLong,
   formatRange,
+  formatTime,
   keyOf,
   monthWeeks,
   ordered,
 } from '../lib/dates'
 import { useLaneCount } from '../lib/hooks'
-import { BAR_H, DAYNUM_H, LANE_H, type Segment, layoutWeek } from '../lib/layout'
+import {
+  type Geometry,
+  MONTH_GEOMETRY,
+  type Segment,
+  YEAR_GEOMETRY,
+  layoutWeek,
+} from '../lib/layout'
 import type { CalEvent, Category, DateKey, User } from '../lib/types'
 
 interface Lookups {
@@ -42,6 +49,9 @@ interface Props extends Lookups {
   events: CalEvent[]
   /** First day picked in tap-to-select range mode (phones), if active. */
   rangeAnchor: DateKey | null
+  /** Show just this month (0-based), full size. */
+  focusMonth: number | null
+  onOpenMonth: (month: number) => void
   onOpenDay: (day: DateKey) => void
   onOpenEvent: (id: number) => void
   onSelectRange: (start: DateKey, end: DateKey) => void
@@ -52,6 +62,8 @@ export function YearGrid({
   today,
   events,
   rangeAnchor,
+  focusMonth,
+  onOpenMonth,
   onOpenDay,
   onOpenEvent,
   onSelectRange,
@@ -59,7 +71,8 @@ export function YearGrid({
   userById,
 }: Props) {
   const gridRef = useRef<HTMLDivElement>(null)
-  const lanes = useLaneCount(gridRef)
+  const geometry = focusMonth === null ? YEAR_GEOMETRY : MONTH_GEOMETRY
+  const lanes = useLaneCount(gridRef, geometry, focusMonth)
   const [drag, setDrag] = useState<{ anchor: DateKey; current: DateKey } | null>(null)
 
   // Mouse drag across days → new multi-day event. Released anywhere on the page.
@@ -114,15 +127,21 @@ export function YearGrid({
   )
 
   // On phones, open on the current month rather than January.
+  const showingYear = focusMonth === null
   useEffect(() => {
-    if (Number(today.slice(0, 4)) !== year) return
+    if (!showingYear || Number(today.slice(0, 4)) !== year) return
     if (!window.matchMedia('(max-width: 899px)').matches) return
     document.getElementById(`month-${Number(today.slice(5, 7))}`)?.scrollIntoView({ block: 'start' })
-  }, [year, today])
+  }, [year, today, showingYear])
+
+  const months = focusMonth === null ? MONTHS.map((_, m) => m) : [focusMonth]
 
   return (
-    <div className={cls('year', drag && 'year--dragging')} ref={gridRef}>
-      {MONTHS.map((_, m) => {
+    <div
+      className={cls('year', !showingYear && 'year--month', drag && 'year--dragging')}
+      ref={gridRef}
+    >
+      {months.map((m) => {
         const first = keyOf(year, m, 1)
         const last = keyOf(year, m, daysInMonth(year, m))
         const sel = selection && selection[0] <= last && selection[1] >= first ? selection : null
@@ -134,8 +153,10 @@ export function YearGrid({
             today={today}
             events={eventsByMonth[m]}
             lanes={lanes}
+            geometry={geometry}
             selection={sel}
             handlers={handlers}
+            onOpenMonth={showingYear ? onOpenMonth : undefined}
             onOpenEvent={onOpenEvent}
             catById={catById}
             userById={userById}
@@ -152,8 +173,10 @@ interface MonthProps extends Lookups {
   today: DateKey
   events: CalEvent[]
   lanes: number
+  geometry: Geometry
   selection: [DateKey, DateKey] | null
   handlers: DayHandlers
+  onOpenMonth?: (month: number) => void
   onOpenEvent: (id: number) => void
 }
 
@@ -163,8 +186,10 @@ const MonthBlock = memo(function MonthBlock({
   today,
   events,
   lanes,
+  geometry,
   selection,
   handlers,
+  onOpenMonth,
   onOpenEvent,
   catById,
   userById,
@@ -184,7 +209,13 @@ const MonthBlock = memo(function MonthBlock({
       style={{ '--month': MONTH_COLORS[month] } as CSSProperties}
     >
       <h2 className="month__name" id={titleId}>
-        <span>{MONTHS[month]}</span>
+        {onOpenMonth ? (
+          <button type="button" title={`Open ${MONTHS[month]}`} onClick={() => onOpenMonth(month)}>
+            {MONTHS[month]}
+          </button>
+        ) : (
+          <span>{MONTHS[month]}</span>
+        )}
       </h2>
       <div className="month__weekdays" aria-hidden="true">
         {WEEKDAYS.map((d) => (
@@ -225,7 +256,7 @@ const MonthBlock = memo(function MonthBlock({
                     <span className="day__more" aria-hidden="true">
                       {hidden.slice(0, 3).map((e) => (
                         <i
-                          key={e.id}
+                          key={`${e.id}-${e.start_date}`}
                           style={{
                             background:
                               (e.category_id && catById.get(e.category_id)?.color) ||
@@ -241,8 +272,9 @@ const MonthBlock = memo(function MonthBlock({
             })}
             {layouts[w].segments.map((seg) => (
               <Bar
-                key={seg.event.id}
+                key={`${seg.event.id}-${seg.event.start_date}`}
                 seg={seg}
+                geometry={geometry}
                 category={seg.event.category_id ? catById.get(seg.event.category_id) : undefined}
                 person={seg.event.person_id ? userById.get(seg.event.person_id) : undefined}
                 onOpen={onOpenEvent}
@@ -257,11 +289,13 @@ const MonthBlock = memo(function MonthBlock({
 
 function Bar({
   seg,
+  geometry,
   category,
   person,
   onOpen,
 }: {
   seg: Segment
+  geometry: Geometry
   category?: Category
   person?: User
   onOpen: (id: number) => void
@@ -270,11 +304,12 @@ function Bar({
   const color = category?.color ?? NO_CATEGORY_COLOR
   const insetL = continuesBefore ? 0 : 2
   const insetR = continuesAfter ? 0 : 2
+  const showTime = geometry === MONTH_GEOMETRY && event.start_time && !continuesBefore
   const style: CSSProperties = {
     left: `calc(${startCol} * 100% / 7 + ${insetL}px)`,
     width: `calc(${endCol - startCol + 1} * 100% / 7 - ${insetL + insetR}px)`,
-    top: DAYNUM_H + lane * LANE_H,
-    height: BAR_H,
+    top: geometry.dayNum + lane * geometry.lane,
+    height: geometry.bar,
     background: color,
     color: readableText(color),
   }
@@ -298,6 +333,7 @@ function Bar({
           {person.display_name[0]}
         </span>
       )}
+      {showTime && <span className="bar__time">{formatTime(event.start_time)}</span>}
       <span className="bar__title">{event.title}</span>
     </button>
   )

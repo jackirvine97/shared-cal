@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 
-import { lanesForHeight } from './layout'
+import { type Geometry, lanesForHeight } from './layout'
 
 /** useState that remembers its value in localStorage (best effort: private mode etc. just forget). */
 export function usePersistentState<T>(key: string, initial: T) {
@@ -56,17 +56,21 @@ export function useYearParam(): [number, (year: number) => void] {
 }
 
 /** How many event lanes fit in the grid's week rows; re-measured whenever the layout resizes. */
-export function useLaneCount(gridRef: RefObject<HTMLElement | null>): number {
+export function useLaneCount(
+  gridRef: RefObject<HTMLElement | null>,
+  geometry: Geometry,
+  remeasureOn: unknown,
+): number {
   const [lanes, setLanes] = useState(2)
   useLayoutEffect(() => {
     const row = gridRef.current?.querySelector<HTMLElement>('.week')
     if (!row) return
     const observer = new ResizeObserver(([entry]) => {
-      setLanes(lanesForHeight(entry.contentRect.height))
+      setLanes(lanesForHeight(entry.contentRect.height, geometry))
     })
     observer.observe(row)
     return () => observer.disconnect()
-  }, [gridRef])
+  }, [gridRef, geometry, remeasureOn])
   return lanes
 }
 

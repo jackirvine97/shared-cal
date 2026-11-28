@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { addDays, diffDays, durationLabel, formatRange, monthWeeks } from './dates'
+import { addDays, addYears, diffDays, durationLabel, formatRange, monthWeeks } from './dates'
 
 describe('monthWeeks', () => {
   it('builds a Monday-first 6×7 grid', () => {
@@ -46,5 +46,17 @@ describe('durationLabel', () => {
     expect(durationLabel('2027-03-01', '2027-03-01')).toBe('1 day')
     expect(durationLabel('2027-03-01', '2027-03-05')).toBe('5 days')
     expect(durationLabel('2027-03-01', '2027-03-14')).toBe('2 weeks')
+  })
+})
+
+describe('addYears', () => {
+  it('keeps the day and month', () => {
+    expect(addYears('2026-05-03', 4)).toBe('2030-05-03')
+    expect(addYears('2030-05-03', -4)).toBe('2026-05-03')
+  })
+
+  it('moves 29 February to the 28th outside a leap year', () => {
+    expect(addYears('2028-02-29', 1)).toBe('2029-02-28')
+    expect(addYears('2028-02-29', 4)).toBe('2032-02-29')
   })
 })

@@ -34,6 +34,9 @@ export interface CalEvent {
   category_id: number | null
   /** Who it's for; null means both of us. */
   person_id: number | null
+  repeats_yearly: boolean
+  /** How many years after its first year this copy of a yearly plan falls. */
+  year_offset: number
   created_by_id: number | null
   updated_by_id: number | null
   created_at: string
@@ -50,6 +53,7 @@ export type EventInput = Pick<
   | 'end_time'
   | 'category_id'
   | 'person_id'
+  | 'repeats_yearly'
 >
 
 export interface Filters {

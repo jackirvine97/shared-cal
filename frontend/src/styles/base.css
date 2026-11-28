@@ -19,7 +19,7 @@
   --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-serif: 'Fraunces Variable', Georgia, 'Times New Roman', serif;
 
-  /* Must match DAYNUM_H / LANE_H / BAR_H in src/lib/layout.ts */
+  /* Must match YEAR_GEOMETRY in src/lib/layout.ts */
   --daynum-h: 16px;
   --row-min: 46px;
 
