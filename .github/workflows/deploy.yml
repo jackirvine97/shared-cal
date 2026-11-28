@@ -78,17 +78,15 @@ jobs:
       env: dev
       role-arn: ${{ vars.AWS_DEPLOY_ROLE_ARN_DEV }}
 
-  # Release tags only. GitHub's own approval button needs a public repo (or a paid plan), so while
-  # the repo is private the run opens an issue and waits for "approve" in a comment.
-  approve-prd:
-    name: Approve prd
+  # Release tags only. The approval itself is on the prd job: its GitHub environment waits for your
+  # review before the job starts.
+  check-release:
+    name: Release check
     if: startsWith(github.ref, 'refs/tags/v')
     needs: deploy-dev
     runs-on: ubuntu-latest
-    timeout-minutes: 60
     permissions:
       contents: read
-      issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -101,19 +99,9 @@ jobs:
             exit 1
           }
 
-      - uses: trstringer/manual-approval@fa642940caf8412403569b28b2db4a1df08a83a3 # v1.13.1
-        with:
-          secret: ${{ github.token }}
-          approvers: jackirvine97
-          minimum-approvals: 1
-          issue-title: "Deploy ${{ github.ref_name }} to prd"
-          issue-body: >
-            Dev is running ${{ github.ref_name }} and passed its smoke test.
-            Comment **approve** to deploy the same build to prd, or **deny** to stop.
-
   deploy-prd:
     name: Prd
-    needs: approve-prd
+    needs: check-release
     permissions:
       contents: read
       id-token: write

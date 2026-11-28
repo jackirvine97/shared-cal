@@ -35,7 +35,7 @@ uv run shared-cal [--env prd] set-password <username>
 ## Release
 
 Pushes to `main` deploy dev. To release to prd, tag `main` with the next
-[semantic version](https://semver.org), then comment `approve` on the issue the run opens:
+[semantic version](https://semver.org), then approve the prd deployment on the run's page:
 
 ```bash
 git tag -a v1.1.0 -m "Summary" && git push origin v1.1.0

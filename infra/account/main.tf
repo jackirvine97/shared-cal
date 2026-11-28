@@ -43,14 +43,9 @@ locals {
   repo         = var.github_subject_prefix
   state_bucket = "shared-cal-${var.env}-tf-state"
 
-  # Who may deploy, by the GitHub token's subject: main and release tags reach dev, only release
-  # tags reach prd.
-  deploy_subjects = var.env == "prd" ? [
-    "${local.repo}:ref:refs/tags/v*",
-    ] : [
-    "${local.repo}:ref:refs/heads/main",
-    "${local.repo}:ref:refs/tags/v*",
-  ]
+  # Who may deploy: only jobs running in this env's GitHub environment. Its rules (repo settings)
+  # let main and release tags reach dev, and only release tags, after your approval, reach prd.
+  deploy_subjects = ["${local.repo}:environment:${var.env}"]
 
   # Roles the app's Terraform creates (the Lambda's execution role) live under this IAM path. The
   # deploy role can only manage roles here, and only with the boundary below attached.

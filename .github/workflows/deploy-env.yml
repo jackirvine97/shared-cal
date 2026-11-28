@@ -22,6 +22,9 @@ jobs:
     name: Deploy ${{ inputs.env }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    # The GitHub environment's rules (repo settings, admin only) decide which refs may deploy here,
+    # and prd's makes the job wait for your approval. AWS only trusts jobs running in it.
+    environment: ${{ inputs.env }}
     # One deploy per env at a time; a newer run waits rather than cancelling one mid-apply.
     concurrency:
       group: deploy-${{ inputs.env }}
