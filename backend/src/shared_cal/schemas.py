@@ -81,12 +81,17 @@ class RetagResult(BaseModel):
 # ── Events ────────────────────────────────────────────────────────────────────
 
 
+YEARLY_TOO_LONG = "A plan that repeats every year must be shorter than a year"
+
+
 class _EventFields(BaseModel):
     @model_validator(mode="after")
     def _check_ranges(self) -> Self:
         start, end = getattr(self, "start_date", None), getattr(self, "end_date", None)
         if start and end and end < start:
             raise ValueError("end_date must be on or after start_date")
+        if start and end and self.repeats_yearly and (end - start).days >= 365:
+            raise ValueError(YEARLY_TOO_LONG)
         return self
 
 
@@ -99,6 +104,7 @@ class EventIn(_EventFields):
     end_time: time | None = None
     category_id: int | None = None
     person_id: int | None = None
+    repeats_yearly: bool = False
 
 
 class EventPatch(_EventFields):
@@ -112,6 +118,7 @@ class EventPatch(_EventFields):
     end_time: time | None = None
     category_id: int | None = None
     person_id: int | None = None
+    repeats_yearly: bool | None = None
 
 
 class EventOut(ORMModel):
@@ -124,6 +131,9 @@ class EventOut(ORMModel):
     end_time: time | None
     category_id: int | None
     person_id: int | None
+    repeats_yearly: bool
+    # How many years after the plan's first year this copy of a yearly plan falls.
+    year_offset: int = 0
     created_by_id: int | None
     updated_by_id: int | None
     created_at: datetime

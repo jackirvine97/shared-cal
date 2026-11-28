@@ -3,7 +3,7 @@ import { type CSSProperties, type FormEvent, type KeyboardEvent, useState } from
 import { errorMessage } from '../lib/api'
 import { cls } from '../lib/cls'
 import { NO_CATEGORY_COLOR, OTHER_LABEL } from '../lib/colors'
-import { addDays, diffDays, durationLabel, formatTime } from '../lib/dates'
+import { addDays, addYears, diffDays, durationLabel, formatTime } from '../lib/dates'
 import { readStored, writeStored } from '../lib/hooks'
 import { useEventMutations } from '../lib/queries'
 import { useToast } from '../lib/toast'
@@ -11,6 +11,15 @@ import type { CalEvent, Category, DateKey, EventInput, User } from '../lib/types
 import { Icon } from './Icon'
 
 const LAST_CATEGORY_KEY = 'shared-cal:last-category'
+
+/** Saving a later year's copy of a yearly plan changes the plan itself, which starts years earlier. */
+function patchFor(event: CalEvent, body: EventInput): Partial<EventInput> {
+  const years = event.year_offset
+  if (!years) return body
+  const { start_date, end_date, ...rest } = body
+  if (start_date === event.start_date && end_date === event.end_date) return rest
+  return { ...rest, start_date: addYears(start_date, -years), end_date: addYears(end_date, -years) }
+}
 
 interface Props {
   /** Present when editing; absent when creating. */
@@ -48,6 +57,7 @@ export function EventEditor({
     return categories.some((c) => c.id === last) ? last : (categories[0]?.id ?? null)
   })
   const [personId, setPersonId] = useState<number | null>(event?.person_id ?? null)
+  const [repeats, setRepeats] = useState(event?.repeats_yearly ?? false)
   const [notes, setNotes] = useState(event?.notes ?? '')
   const [error, setError] = useState<string | null>(null)
   const [confirmingDelete, setConfirmingDelete] = useState(false)
@@ -83,6 +93,7 @@ export function EventEditor({
       end_time: hasTimes ? endTime || null : null,
       category_id: categoryId,
       person_id: personId,
+      repeats_yearly: repeats,
     }
     setSaving(true)
     setError(null)
@@ -92,7 +103,7 @@ export function EventEditor({
         writeStored(LAST_CATEGORY_KEY, categoryId)
         toast(`Added “${created.title}”`)
       } else {
-        await update.mutateAsync({ id: event.id, patch: body })
+        await update.mutateAsync({ id: event.id, patch: patchFor(event, body) })
         toast('Saved')
       }
       onDone()
@@ -231,6 +242,10 @@ export function EventEditor({
             </label>
           </div>
         )}
+        <label className="check">
+          <input type="checkbox" checked={repeats} onChange={(e) => setRepeats(e.target.checked)} />
+          Repeats every year
+        </label>
       </div>
 
       <fieldset className="field">
@@ -285,7 +300,9 @@ export function EventEditor({
             onClick={() => void destroy()}
           >
             <Icon name="trash" size={16} />
-            {confirmingDelete ? 'Tap again to delete' : 'Delete'}
+            {confirmingDelete
+              ? `Tap again to delete${event?.repeats_yearly ? ' every year' : ''}`
+              : 'Delete'}
           </button>
         )}
         <span className="spacer" />

@@ -15,6 +15,8 @@ function ev(start: string, end: string, extra: Partial<CalEvent> = {}): CalEvent
     end_time: null,
     category_id: null,
     person_id: null,
+    repeats_yearly: false,
+    year_offset: 0,
     created_by_id: null,
     updated_by_id: null,
     created_at: '',

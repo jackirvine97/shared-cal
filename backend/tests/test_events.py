@@ -99,6 +99,57 @@ def test_list_window_validation(jack: TestClient) -> None:
     )
 
 
+def _dates(events: list[dict]) -> list[tuple[str, str, int]]:
+    return [(e["start_date"], e["end_date"], e["year_offset"]) for e in events]
+
+
+def test_yearly_plan_shows_every_year_from_its_first(jack: TestClient) -> None:
+    event = _create(
+        jack,
+        title="Mum's birthday",
+        start_date="2026-05-03",
+        end_date="2026-05-03",
+        repeats_yearly=True,
+    )
+    assert event["repeats_yearly"] is True
+
+    assert _list(jack, "2025-01-01", "2025-12-31") == []
+    assert _dates(_list(jack, "2026-01-01", "2026-12-31")) == [("2026-05-03", "2026-05-03", 0)]
+    later = _list(jack, "2030-01-01", "2030-12-31")
+    assert _dates(later) == [("2030-05-03", "2030-05-03", 4)]
+    assert later[0]["id"] == event["id"]
+
+    res = jack.patch(f"/api/events/{event['id']}", json={"repeats_yearly": False})
+    assert res.status_code == 200
+    assert _list(jack, "2030-01-01", "2030-12-31") == []
+
+
+def test_yearly_plan_on_29_february(jack: TestClient) -> None:
+    _create(jack, start_date="2028-02-29", end_date="2028-02-29", repeats_yearly=True)
+    assert _dates(_list(jack, "2029-01-01", "2029-12-31")) == [("2029-02-28", "2029-02-28", 1)]
+    assert _dates(_list(jack, "2032-01-01", "2032-12-31")) == [("2032-02-29", "2032-02-29", 4)]
+
+
+def test_yearly_plan_over_new_year_shows_twice_in_a_year(jack: TestClient) -> None:
+    _create(jack, start_date="2026-12-31", end_date="2027-01-01", repeats_yearly=True)
+    assert _dates(_list(jack, "2027-01-01", "2027-12-31")) == [
+        ("2026-12-31", "2027-01-01", 0),
+        ("2027-12-31", "2028-01-01", 1),
+    ]
+
+
+def test_yearly_plan_must_be_shorter_than_a_year(jack: TestClient) -> None:
+    long = {"start_date": "2027-01-01", "end_date": "2028-01-01"}
+    res = jack.post("/api/events", json={"title": "Year out", "repeats_yearly": True} | long)
+    assert res.status_code == 422
+
+    event = _create(jack, **long)
+    res = jack.patch(f"/api/events/{event['id']}", json={"repeats_yearly": True})
+    assert res.status_code == 422
+    res = jack.patch(f"/api/events/{event['id']}", json={"repeats_yearly": None})
+    assert res.status_code == 422
+
+
 def test_categories_crud(jack: TestClient) -> None:
     res = jack.post("/api/categories", json={"name": "Gigs", "color": "#AABBCC"})
     assert res.status_code == 201

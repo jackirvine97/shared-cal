@@ -37,6 +37,12 @@ function fromUTC(ms: number): DateKey {
 
 export const addDays = (key: DateKey, n: number): DateKey => fromUTC(toUTC(key) + n * DAY_MS)
 
+/** 29 February becomes the 28th outside a leap year. */
+export function addYears(key: DateKey, n: number): DateKey {
+  const year = yearOf(key) + n
+  return keyOf(year, monthOf(key), Math.min(dayOf(key), daysInMonth(year, monthOf(key))))
+}
+
 /** Whole days from a to b (positive when b is later). */
 export const diffDays = (a: DateKey, b: DateKey): number =>
   Math.round((toUTC(b) - toUTC(a)) / DAY_MS)

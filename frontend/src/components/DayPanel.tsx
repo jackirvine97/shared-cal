@@ -46,7 +46,7 @@ export function DayPanel({
                   : 'All day'
                 : formatRange(e.start_date, e.end_date)
             return (
-              <li key={e.id}>
+              <li key={`${e.id}-${e.start_date}`}>
                 <button type="button" className="day-item" onClick={() => onOpenEvent(e.id)}>
                   <span
                     className="day-item__swatch"

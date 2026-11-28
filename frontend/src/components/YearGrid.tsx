@@ -225,7 +225,7 @@ const MonthBlock = memo(function MonthBlock({
                     <span className="day__more" aria-hidden="true">
                       {hidden.slice(0, 3).map((e) => (
                         <i
-                          key={e.id}
+                          key={`${e.id}-${e.start_date}`}
                           style={{
                             background:
                               (e.category_id && catById.get(e.category_id)?.color) ||
@@ -241,7 +241,7 @@ const MonthBlock = memo(function MonthBlock({
             })}
             {layouts[w].segments.map((seg) => (
               <Bar
-                key={seg.event.id}
+                key={`${seg.event.id}-${seg.event.start_date}`}
                 seg={seg}
                 category={seg.event.category_id ? catById.get(seg.event.category_id) : undefined}
                 person={seg.event.person_id ? userById.get(seg.event.person_id) : undefined}
