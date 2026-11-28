@@ -4,6 +4,7 @@ import { api, isUnauthorized } from './api'
 import type { EventInput, User } from './types'
 
 export const keys = {
+  env: ['env'] as const,
   me: ['me'] as const,
   users: ['users'] as const,
   categories: ['categories'] as const,
@@ -20,6 +21,13 @@ export function invalidatePlans(qc: ReturnType<typeof useQueryClient>) {
     qc.invalidateQueries({ queryKey: keys.categories }),
   ])
 }
+
+export const useEnv = () =>
+  useQuery({
+    queryKey: keys.env,
+    queryFn: async () => (await api.health()).env,
+    staleTime: Infinity,
+  })
 
 export const useUncategorised = () =>
   useQuery({ queryKey: keys.uncategorised, queryFn: api.uncategorised })

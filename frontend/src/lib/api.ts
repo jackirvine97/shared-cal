@@ -45,6 +45,7 @@ const json = (method: string, body: unknown): RequestInit => ({
 })
 
 export const api = {
+  health: () => request<{ env: string }>('/health'),
   me: () => request<User>('/auth/me'),
   login: (username: string, password: string) =>
     request<User>('/auth/login', json('POST', { username, password })),
