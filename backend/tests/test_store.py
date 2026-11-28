@@ -1,5 +1,3 @@
-"""The DynamoDB layer itself: ids, uniqueness, round-tripping and session expiry."""
-
 from datetime import UTC, date, time, timedelta
 
 import pytest

@@ -164,7 +164,7 @@ resource "aws_lambda_function" "api" {
 # The app's address: browsers load the web app and call the API here, over HTTPS only. No IAM auth,
 # because browsers can't sign requests; the app's own login guards everything but /api/health.
 # There's no CloudFront in front: AWS won't create distributions on these accounts until they're
-# verified (infra/PLAN.md), and two people don't need a CDN.
+# verified, and two people don't need a CDN.
 resource "aws_lambda_function_url" "api" {
   function_name      = aws_lambda_function.api.function_name
   authorization_type = "NONE"

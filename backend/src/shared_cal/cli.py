@@ -1,12 +1,3 @@
-"""Admin commands: `uv run shared-cal --help`.
-
-There is deliberately no sign-up page — the only way to create a login is this CLI.
-
-By default commands use the table and SSO profile in backend/.env (dev). `--env prd` targets prd's
-table with your shared-cal-prd-admin login instead. In CI, where AWS credentials are already in the
-environment, `--env` only picks the table.
-"""
-
 import argparse
 import getpass
 import os

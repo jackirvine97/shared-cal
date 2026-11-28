@@ -1,5 +1,3 @@
-"""The circuit breaker that a CloudWatch alarm runs when the API is flooded."""
-
 import boto3
 import pytest
 from botocore.stub import Stubber

@@ -9,8 +9,7 @@ A shared year planner for two: the whole year on one page, on a laptop or a phon
   <img src="docs/screenshot-phone.png" alt="The same planner on a phone, one month per row" width="280">
 </p>
 
-React + TypeScript, FastAPI on AWS Lambda, DynamoDB, Terraform. How it's hosted and deployed:
-[infra/PLAN.md](infra/PLAN.md).
+React + TypeScript, FastAPI on AWS Lambda, DynamoDB, Terraform.
 
 ## Run locally
 
@@ -38,4 +37,13 @@ Pushes to `main` deploy dev. To release to prd, tag `main` with the next
 
 ```bash
 git tag -a v1.1.0 -m "Summary" && git push origin v1.1.0
+```
+
+## If the site says "Rate exceeded"
+
+A flood of requests tripped the breaker, which switches the app off rather than run up the bill.
+Deploy again, or switch it back on directly:
+
+```bash
+aws lambda delete-function-concurrency --function-name shared-cal-<env>-api --profile shared-cal-<env>-admin
 ```

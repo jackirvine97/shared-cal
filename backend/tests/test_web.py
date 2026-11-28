@@ -1,5 +1,3 @@
-"""The web app, served from the same Lambda as the API (SHARED_CAL_WEB_DIR)."""
-
 from pathlib import Path
 
 import pytest

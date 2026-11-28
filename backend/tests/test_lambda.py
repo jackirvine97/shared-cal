@@ -1,5 +1,3 @@
-"""The Lambda entry point, fed the event shape a function URL sends (payload format 2.0)."""
-
 import base64
 import gzip
 import importlib

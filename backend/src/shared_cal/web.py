@@ -1,10 +1,3 @@
-"""The built React app, served by the same Lambda as the API.
-
-In AWS the deploy bundles the frontend build into the Lambda zip (as `web/`), so the app and the API
-share one HTTPS address: no CORS, and the session cookie is a plain first-party cookie. Locally Vite
-serves the app and proxies /api here, so this stays off (SHARED_CAL_WEB_DIR unset).
-"""
-
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException

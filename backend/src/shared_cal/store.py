@@ -1,20 +1,3 @@
-"""Everything the app stores, in one DynamoDB table per environment.
-
-Items, by partition key (pk) and sort key (sk):
-
-    pk        sk                         what
-    COUNTER   users | categories | events  the last id handed out for each kind
-    USER      0000000001                 a login
-    USERNAME  jack                       username -> user id, which keeps usernames unique
-    SESSION   <sha256 of cookie token>   a signed-in browser; DynamoDB deletes it after expiry (TTL)
-    CATEGORY  0000000001                 a category
-    EVENT     0000000001                 a plan
-
-Each kind lives in a single partition. Two people make a few hundred items at most, so listing a
-kind is one Query and any filtering happens in Python: simpler than secondary indexes, and still a
-fraction of a cent a month.
-"""
-
 from collections.abc import Iterable, Iterator
 from dataclasses import dataclass, field, fields
 from datetime import UTC, date, datetime, time

@@ -1,5 +1,3 @@
-"""Settings page APIs: category usage counts, delete-and-move, reordering, re-tagging, people."""
-
 from fastapi.testclient import TestClient
 
 
