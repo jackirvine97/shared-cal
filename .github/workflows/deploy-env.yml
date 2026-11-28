@@ -54,13 +54,16 @@ jobs:
           terraform_version: "~1.17"
           terraform_wrapper: false
 
+      # The app's address stays out of the logs, which are public once the repo is: it's a sensitive
+      # output, and it's masked (shown as ***) from before the apply in case Terraform prints it.
       - name: Terraform apply
-        id: tf
         working-directory: infra/app
         run: |
+          mask_url() { url=$(terraform output -raw url 2>/dev/null) && echo "::add-mask::${url#https://}"; }
           terraform init -input=false -backend-config="envs/${ENV}.s3.tfbackend"
+          mask_url || true  # nothing to mask on an env's very first deploy
           terraform apply -input=false -auto-approve -var-file="envs/${ENV}.tfvars" -var "release=${RELEASE}"
-          echo "url=$(terraform output -raw url)" >> "$GITHUB_OUTPUT"
+          mask_url
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -77,17 +80,16 @@ jobs:
 
       # The web app ships inside the Lambda zip, so the apply above already deployed it.
       - name: Smoke test
-        env:
-          URL: ${{ steps.tf.outputs.url }}
         run: |
+          URL=$(terraform -chdir=infra/app output -raw url)
           for attempt in $(seq 1 20); do
             if curl -fsS "${URL}/api/health" | grep -q "\"env\":\"${ENV}\"" &&
                curl -fsS "${URL}/" | grep -q '<div id="root">'; then
-              echo "### ${ENV} is live: ${URL}" >> "$GITHUB_STEP_SUMMARY"
+              echo "### ${ENV} is live (${RELEASE:0:7})" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "Not ready yet (attempt ${attempt}); retrying in 15s"
             sleep 15
           done
-          echo "::error::${URL} didn't pass the smoke test"
+          echo "::error::${ENV} didn't pass the smoke test"
           exit 1

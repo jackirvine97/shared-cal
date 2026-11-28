@@ -186,3 +186,107 @@ resource "aws_lambda_permission" "function_url_invoke" {
   principal                = "*"
   invoked_via_function_url = true
 }
+
+# ── Circuit breaker ───────────────────────────────────────────────────────────
+
+# AWS has no spending cap. Instead, if the API gets far more requests than two people ever make (a
+# flood, or a bug stuck in a loop), this alarm runs the breaker. It sets the API's reserved
+# concurrency to 0, so Lambda turns every request away without running or billing it. The worst
+# case is about five minutes of traffic; a slower trickle that never trips it is capped at about
+# 430,000 requests a day, a few dollars a month. A deploy, or
+# `aws lambda delete-function-concurrency --function-name shared-cal-<env>-api`, switches it back on.
+locals {
+  flood_requests_per_5_min = 1500 # a full page load is ~15 requests
+}
+
+resource "aws_cloudwatch_metric_alarm" "api_flood" {
+  alarm_name          = "${local.name}-api-flood"
+  alarm_description   = "Far more API requests than normal: the breaker switches the API off"
+  namespace           = "AWS/Lambda"
+  metric_name         = "Invocations"
+  dimensions          = { FunctionName = aws_lambda_function.api.function_name }
+  statistic           = "Sum"
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = local.flood_requests_per_5_min
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = [aws_lambda_function.breaker.arn]
+}
+
+resource "aws_cloudwatch_log_group" "breaker" {
+  name              = "/aws/lambda/${local.name}-breaker"
+  retention_in_days = 30
+}
+
+# The breaker may write its logs and change the API's concurrency, nothing else.
+resource "aws_iam_role" "breaker" {
+  name                 = "${local.name}-breaker"
+  path                 = "/app/"
+  permissions_boundary = local.app_boundary_arn
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "lambda.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+resource "aws_iam_role_policy" "breaker" {
+  name = "breaker"
+  role = aws_iam_role.breaker.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+        Resource = "${aws_cloudwatch_log_group.breaker.arn}:*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "lambda:PutFunctionConcurrency"
+        Resource = aws_lambda_function.api.arn
+      },
+    ]
+  })
+}
+
+# Same zip as the API, different entry point (backend/src/shared_cal/breaker.py).
+resource "aws_lambda_function" "breaker" {
+  function_name = "${local.name}-breaker"
+  role          = aws_iam_role.breaker.arn
+  runtime       = "python3.13"
+  architectures = ["arm64"]
+  handler       = "shared_cal.breaker.handler"
+  s3_bucket     = "${local.name}-artifacts"
+  s3_key        = "api/${var.release}.zip"
+  memory_size   = 256
+  timeout       = 30
+
+  logging_config {
+    log_format = "Text"
+    log_group  = aws_cloudwatch_log_group.breaker.name
+  }
+
+  environment {
+    variables = {
+      TARGET_FUNCTION = aws_lambda_function.api.function_name
+    }
+  }
+
+  depends_on = [aws_iam_role_policy.breaker]
+}
+
+resource "aws_lambda_permission" "breaker_alarm" {
+  statement_id   = "AllowFloodAlarm"
+  action         = "lambda:InvokeFunction"
+  function_name  = aws_lambda_function.breaker.function_name
+  principal      = "lambda.alarms.cloudwatch.amazonaws.com"
+  source_account = local.account_id
+  source_arn     = aws_cloudwatch_metric_alarm.api_flood.arn
+}

@@ -55,6 +55,12 @@ the web app itself (`backend/src/shared_cal/web.py`):
   (function URLs can't have one), and compression at the edge (the app gzips instead).
 - **Cost:** each page load is a handful of Lambda calls, well inside the free allowance. New
   accounts allow 10 at once, plenty for two people.
+- **Floods and bills:** AWS has no spending cap, so a CloudWatch alarm watches the API's request
+  count. Over 1,500 requests in 5 minutes (a page load is ~15), it runs a small breaker Lambda that
+  sets the API's concurrency to 0, and every request is turned away unbilled. A deploy, or
+  `aws lambda delete-function-concurrency --function-name shared-cal-<env>-api`, switches it back
+  on. Until then the site answers *Rate exceeded*. Below the trip point, the most a steady trickle
+  can cost is a few dollars a month; the 10-at-once Lambda limit caps it too.
 - **Putting CloudFront back** later is additive: a distribution with the function URL as its only
   origin, plus a custom domain if wanted. No app changes.
 
@@ -171,7 +177,7 @@ same three Terraform roots:
 |---|---|
 | `infra/bootstrap` (laptop-only) | Terraform state bucket `shared-cal-<env>-tf-state`, which also holds bootstrap's own state |
 | `infra/account` | Build artifacts bucket, GitHub OIDC provider, the CI roles (`plan`, `deploy`) |
-| `infra/app` | DynamoDB table `shared-cal-<env>` (point-in-time recovery; deletion protection on for prd), Lambda `shared-cal-<env>-api` (API + web app) + function URL + IAM role, CloudWatch log group (30-day retention) |
+| `infra/app` | DynamoDB table `shared-cal-<env>` (point-in-time recovery; deletion protection on for prd), Lambda `shared-cal-<env>-api` (API + web app) + function URL + IAM role, the flood alarm and breaker Lambda, CloudWatch log groups (30-day retention) |
 
 The management account has no Terraform. Its few settings (Organization, Identity Center, budget)
 are made once in the console.
@@ -300,7 +306,7 @@ prd account without a version tag, and the workflow won't without your approval.
 `github-deploy` has `PowerUserAccess` (every service except IAM, Organizations and account
 settings) plus IAM rights over the app's own roles under `/app/` only. Every role it creates must
 carry the `app-boundary` permissions boundary, which caps it at writing logs and reading and
-writing items in the app's DynamoDB tables.
+writing items in the app's DynamoDB tables (plus the breaker's one action).
 So even a compromised deploy can't mint itself an admin role. `infra/account` defines these roles,
 so it's applied only from your laptop: CI can plan it but never apply it.
 
@@ -346,8 +352,9 @@ Guardrails, because public repos have public Actions logs and accept PRs from st
   *Require approval for all external contributors*).
 - **OIDC trust is per ref**, so only this repo's `main` can assume the dev role and only `v*` tags
   can assume the prd role. The plan role is read-only.
-- **Logs stay clean:** secrets are `sensitive` in Terraform (shown as `(sensitive value)` in plans),
-  `mask-aws-account-id: true` on the AWS login step, and no `set -x` in deploy scripts.
+- **Logs stay clean:** account IDs are masked on the AWS login step, and the app's addresses are a
+  `sensitive` Terraform output, masked as `***` in deploy logs, so they stay unlisted once the repo
+  is public. No `set -x` in deploy scripts.
 - **Actions pinned to commit SHAs** in the deploy workflows, so a compromised tag can't swap in new
   code that runs with AWS access.
 - **.gitignore** already covers `.env`, `*.tfstate`, `*.tfplan`, `.terraform/` and local data.
