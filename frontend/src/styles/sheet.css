@@ -28,7 +28,7 @@
 .sheet__body {
   --sheet-pad: 22px;
   display: flex;
-  flex: 1;
+  flex: auto;
   flex-direction: column;
   gap: 18px;
   min-height: 0;
