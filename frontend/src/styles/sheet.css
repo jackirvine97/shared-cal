@@ -28,7 +28,6 @@
 .sheet__body {
   --sheet-pad: 22px;
   display: flex;
-  /* Not flex: 1. Safari 26 collapses a 0% basis to nothing in the content-sized phone sheet. */
   flex: auto;
   flex-direction: column;
   gap: 18px;
