@@ -49,6 +49,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html:has(dialog[open]) {
+  overscroll-behavior: none;
+}
+
 body:has(dialog[open]) {
   overflow: hidden;
 }
