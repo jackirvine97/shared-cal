@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef } from 'react'
 
 import { Icon } from './Icon'
 
@@ -15,6 +15,23 @@ interface Props {
  */
 export function Sheet({ open, onClose, label, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
+
+  useLayoutEffect(() => {
+    const dialog = ref.current
+    const view = window.visualViewport
+    if (!open || !dialog || !view) return
+    const fit = () => {
+      dialog.style.setProperty('--view-top', `${view.offsetTop}px`)
+      dialog.style.setProperty('--view-height', `${view.height}px`)
+    }
+    fit()
+    view.addEventListener('resize', fit)
+    view.addEventListener('scroll', fit)
+    return () => {
+      view.removeEventListener('resize', fit)
+      view.removeEventListener('scroll', fit)
+    }
+  }, [open])
 
   useEffect(() => {
     const dialog = ref.current
