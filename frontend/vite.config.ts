@@ -2,9 +2,11 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 
+import { bankHolidays } from './bank-holidays.ts'
+
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), bankHolidays()],
   server: {
     port: 5173,
     // Same-origin in dev, like the Lambda in AWS: the browser only ever talks to one host.
@@ -12,6 +14,6 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts'],
+    include: ['src/**/*.test.ts', '*.test.ts'],
   },
 })

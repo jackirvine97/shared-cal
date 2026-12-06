@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import bankHolidays from 'virtual:bank-holidays'
 
 import { cls } from '../lib/cls'
 import { MONTH_COLORS, NO_CATEGORY_COLOR, readableText } from '../lib/colors'
@@ -235,6 +236,7 @@ const MonthBlock = memo(function MonthBlock({
               }
               const count = events.filter((e) => e.start_date <= key && e.end_date >= key).length
               const hidden = layouts[w].hiddenByCol[col]
+              const holiday = bankHolidays[key]
               return (
                 <button
                   key={key}
@@ -242,16 +244,25 @@ const MonthBlock = memo(function MonthBlock({
                   className={cls(
                     'day',
                     weekend && 'day--weekend',
+                    holiday && 'day--holiday',
                     key === today && 'day--today',
                     key < today && 'day--past',
                     selection && key >= selection[0] && key <= selection[1] && 'day--selected',
                   )}
-                  aria-label={`${formatLong(key)}${count ? `, ${count} planned` : ''}`}
+                  title={holiday}
+                  aria-label={[formatLong(key), holiday, count && `${count} planned`]
+                    .filter(Boolean)
+                    .join(', ')}
                   onPointerDown={(e) => handlers.pointerDown(key, e)}
                   onPointerEnter={() => handlers.pointerEnter(key)}
                   onClick={() => handlers.click(key)}
                 >
                   <span className="day__num">{dayOf(key)}</span>
+                  {holiday && hidden.length === 0 && (
+                    <span className="day__holiday" aria-hidden="true">
+                      {holiday}
+                    </span>
+                  )}
                   {hidden.length > 0 && (
                     <span className="day__more" aria-hidden="true">
                       {hidden.slice(0, 3).map((e) => (
