@@ -391,8 +391,8 @@ button.day--selected:hover {
   height: 14px;
   padding: 0 3px;
   border-radius: 999px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--month);
+  color: var(--ink);
   font-weight: 700;
   line-height: 14px;
   text-align: center;
