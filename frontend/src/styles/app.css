@@ -383,6 +383,7 @@ button.day--selected:hover {
   font-weight: 500;
 }
 
+.day--holiday .day__num,
 .day--today .day__num {
   top: 1px;
   left: 2px;
@@ -390,11 +391,16 @@ button.day--selected:hover {
   height: 14px;
   padding: 0 3px;
   border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--ink);
+  color: var(--paper);
   font-weight: 700;
   line-height: 14px;
   text-align: center;
+}
+
+.day--today .day__num {
+  background: var(--accent);
+  color: #fff;
 }
 
 /* Plans that don't fit in the visible lanes: a coloured dot each (up to 3), then +N. */
@@ -582,6 +588,7 @@ button.day--selected:hover {
   line-height: 16px;
 }
 
+.year--month .day--holiday .day__num,
 .year--month .day--today .day__num {
   top: 5px;
   left: 4px;
@@ -605,12 +612,12 @@ button.day--selected:hover {
   position: absolute;
   top: 6px;
   right: 6px;
-  left: 32px;
+  left: 36px;
   display: block;
   overflow: hidden;
-  color: var(--ink-2);
+  color: var(--ink);
   font-size: 11px;
-  font-weight: 550;
+  font-weight: 650;
   line-height: 16px;
   text-overflow: ellipsis;
   white-space: nowrap;

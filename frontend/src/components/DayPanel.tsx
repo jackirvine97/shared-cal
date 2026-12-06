@@ -38,7 +38,7 @@ export function DayPanel({
         title={formatDayMonthYear(day)}
         onClose={onClose}
       />
-      {holiday && <p className="sheet__intro muted">{holiday}</p>}
+      {holiday && <p className="holiday-badge">{holiday}</p>}
 
       {items.length === 0 ? (
         <p className="empty">Nothing planned yet.</p>
