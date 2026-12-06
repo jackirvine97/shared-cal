@@ -545,10 +545,6 @@ button.day--selected:hover {
   text-transform: uppercase;
 }
 
-html:has(.year--month) {
-  overscroll-behavior: none;
-}
-
 .app:has(.year--month),
 .app:has(.year--month) .main,
 .year--month {
