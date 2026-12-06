@@ -383,7 +383,6 @@ button.day--selected:hover {
   font-weight: 500;
 }
 
-.day--holiday .day__num,
 .day--today .day__num {
   top: 1px;
   left: 2px;
@@ -391,16 +390,26 @@ button.day--selected:hover {
   height: 14px;
   padding: 0 3px;
   border-radius: 999px;
-  background: var(--month);
-  color: var(--ink);
+  background: var(--accent);
+  color: #fff;
   font-weight: 700;
   line-height: 14px;
   text-align: center;
 }
 
-.day--today .day__num {
-  background: var(--accent);
-  color: #fff;
+.day--holiday::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--month) 75%, var(--ink));
+}
+
+.day--holiday .day__more {
+  right: 13px;
 }
 
 /* Plans that don't fit in the visible lanes: a coloured dot each (up to 3), then +N. */
@@ -588,7 +597,6 @@ button.day--selected:hover {
   line-height: 16px;
 }
 
-.year--month .day--holiday .day__num,
 .year--month .day--today .day__num {
   top: 5px;
   left: 4px;
@@ -604,6 +612,17 @@ button.day--selected:hover {
   font-size: 11px;
 }
 
+.year--month .day--holiday::after {
+  top: 10px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+}
+
+.year--month .day--holiday .day__more {
+  right: 22px;
+}
+
 .day__holiday {
   display: none;
 }
@@ -611,8 +630,8 @@ button.day--selected:hover {
 .year--month .day__holiday {
   position: absolute;
   top: 6px;
-  right: 6px;
-  left: 36px;
+  right: 22px;
+  left: 32px;
   display: block;
   overflow: hidden;
   color: var(--ink);
