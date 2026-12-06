@@ -1,3 +1,5 @@
+import bankHolidays from 'virtual:bank-holidays'
+
 import { NO_CATEGORY_COLOR, OTHER_LABEL } from '../lib/colors'
 import { formatDayMonthYear, formatRange, formatTime, formatWeekday } from '../lib/dates'
 import { eventsOnDay } from '../lib/layout'
@@ -27,10 +29,16 @@ export function DayPanel({
   onClose,
 }: Props) {
   const items = eventsOnDay(events, day)
+  const holiday = bankHolidays[day]
 
   return (
     <>
-      <SheetHeader eyebrow={formatWeekday(day)} title={formatDayMonthYear(day)} onClose={onClose} />
+      <SheetHeader
+        eyebrow={holiday ? `${formatWeekday(day)} · Bank holiday` : formatWeekday(day)}
+        title={formatDayMonthYear(day)}
+        onClose={onClose}
+      />
+      {holiday && <p className="sheet__intro muted">{holiday}</p>}
 
       {items.length === 0 ? (
         <p className="empty">Nothing planned yet.</p>
