@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # bundles it into the Lambda; unset locally, where Vite serves the app.
     web_dir: Path | None = None
 
+    # SSM parameter holding a Discord webhook URL. Set in AWS; new events are posted there.
+    discord_webhook_param: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:
