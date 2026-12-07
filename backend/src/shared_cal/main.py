@@ -2,6 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.gzip import GZipMiddleware
 
 from shared_cal.config import Settings, get_settings
+from shared_cal.notify import DiscordWebhook
 from shared_cal.routers import auth, categories, events, users
 from shared_cal.store import Store
 from shared_cal.web import add_web_app
@@ -20,6 +21,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     app.state.settings = settings
     app.state.store = Store.connect(settings.table_name, settings.aws_region, settings.aws_profile)
+    app.state.discord = DiscordWebhook(settings)
 
     # The Lambda answers browsers directly, with nothing in front to compress or add headers.
     app.add_middleware(GZipMiddleware, minimum_size=1024)

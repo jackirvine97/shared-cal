@@ -183,8 +183,8 @@ resource "aws_iam_role_policy" "github_deploy_app_roles" {
 }
 
 # The most any app role can ever do, whatever policies end up attached to it: write its own logs,
-# read and write items in the app's DynamoDB tables, and (the circuit breaker) switch the app's
-# Lambdas off by setting their concurrency.
+# read and write items in the app's DynamoDB tables, read the app's SSM parameters, and (the circuit
+# breaker) switch the app's Lambdas off by setting their concurrency.
 resource "aws_iam_policy" "app_boundary" {
   name = "app-boundary"
   path = "/ci/"
@@ -214,6 +214,17 @@ resource "aws_iam_policy" "app_boundary" {
         Effect   = "Allow"
         Action   = "lambda:PutFunctionConcurrency"
         Resource = "arn:aws:lambda:${var.aws_region}:${local.account_id}:function:shared-cal-*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "ssm:GetParameter"
+        Resource = "arn:aws:ssm:${var.aws_region}:${local.account_id}:parameter/shared-cal-*"
+      },
+      {
+        Effect    = "Allow"
+        Action    = "kms:Decrypt"
+        Resource  = "arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"
+        Condition = { StringEquals = { "kms:ViaService" = "ssm.${var.aws_region}.amazonaws.com" } }
       },
     ]
   })
