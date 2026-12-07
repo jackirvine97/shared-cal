@@ -217,7 +217,11 @@ export function EventEditor({
           </label>
         </div>
         <label className="check">
-          <input type="checkbox" checked={hasTimes} onChange={(e) => setHasTimes(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={hasTimes}
+            onChange={(e) => setHasTimes(e.target.checked)}
+          />
           Set a time
         </label>
         {hasTimes && (
@@ -251,20 +255,21 @@ export function EventEditor({
       <fieldset className="field">
         <legend className="field__label">Who’s it for</legend>
         <div className="segmented" role="radiogroup">
-          {[{ id: null, name: 'Both of us' }, ...users.map((u) => ({ id: u.id, name: u.display_name }))].map(
-            (opt) => (
-              <button
-                key={opt.id ?? 'both'}
-                type="button"
-                role="radio"
-                aria-checked={personId === opt.id}
-                className={cls('segmented__opt', personId === opt.id && 'segmented__opt--on')}
-                onClick={() => setPersonId(opt.id)}
-              >
-                {opt.name}
-              </button>
-            ),
-          )}
+          {[
+            { id: null, name: 'Both of us' },
+            ...users.map((u) => ({ id: u.id, name: u.display_name })),
+          ].map((opt) => (
+            <button
+              key={opt.id ?? 'both'}
+              type="button"
+              role="radio"
+              aria-checked={personId === opt.id}
+              className={cls('segmented__opt', personId === opt.id && 'segmented__opt--on')}
+              onClick={() => setPersonId(opt.id)}
+            >
+              {opt.name}
+            </button>
+          ))}
         </div>
       </fieldset>
 

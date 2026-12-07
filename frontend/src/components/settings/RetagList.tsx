@@ -114,7 +114,11 @@ export function RetagList({ events, loading, categories, recentlyMoved }: Props)
                     )}
                   </span>
                 </div>
-                <div className="retag-row__chips" role="group" aria-label={`Category for ${e.title}`}>
+                <div
+                  className="retag-row__chips"
+                  role="group"
+                  aria-label={`Category for ${e.title}`}
+                >
                   {categories.map((c) => (
                     <button
                       key={c.id}
@@ -153,7 +157,11 @@ export function RetagList({ events, loading, categories, recentlyMoved }: Props)
                   </button>
                 ))}
               </div>
-              <button type="button" className="btn btn--ghost btn--sm" onClick={() => setSelected(new Set())}>
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                onClick={() => setSelected(new Set())}
+              >
                 Clear
               </button>
             </div>

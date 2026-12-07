@@ -311,7 +311,9 @@ kbd {
 .segmented__opt--on {
   background: var(--card);
   color: var(--ink);
-  box-shadow: var(--shadow-sm), 0 0 0 1px rgba(36, 33, 27, 0.06);
+  box-shadow:
+    var(--shadow-sm),
+    0 0 0 1px rgba(36, 33, 27, 0.06);
 }
 
 .segmented--sm .segmented__opt {
