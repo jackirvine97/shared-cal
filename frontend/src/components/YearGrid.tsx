@@ -132,7 +132,9 @@ export function YearGrid({
   useEffect(() => {
     if (!showingYear || Number(today.slice(0, 4)) !== year) return
     if (!window.matchMedia('(max-width: 899px)').matches) return
-    document.getElementById(`month-${Number(today.slice(5, 7))}`)?.scrollIntoView({ block: 'start' })
+    document
+      .getElementById(`month-${Number(today.slice(5, 7))}`)
+      ?.scrollIntoView({ block: 'start' })
   }, [year, today, showingYear])
 
   const months = focusMonth === null ? MONTHS.map((_, m) => m) : [focusMonth]
@@ -232,7 +234,9 @@ const MonthBlock = memo(function MonthBlock({
             {days.map((key, col) => {
               const weekend = col >= 5
               if (key === null) {
-                return <div key={col} className={cls('day day--blank', weekend && 'day--weekend')} />
+                return (
+                  <div key={col} className={cls('day day--blank', weekend && 'day--weekend')} />
+                )
               }
               const count = events.filter((e) => e.start_date <= key && e.end_date >= key).length
               const hidden = layouts[w].hiddenByCol[col]

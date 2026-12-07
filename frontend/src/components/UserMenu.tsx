@@ -14,7 +14,9 @@ export function UserMenu({ me, onOpenSettings }: { me: User; onOpenSettings?: ()
   useEffect(() => {
     if (!open) return
     const close = (e: PointerEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node))
+      if (
+        e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)
+      )
         setOpen(false)
     }
     window.addEventListener('pointerdown', close)
@@ -71,7 +73,12 @@ export function UserMenu({ me, onOpenSettings }: { me: User; onOpenSettings?: ()
               <Icon name="settings" size={16} /> Settings
             </button>
           )}
-          <button type="button" role="menuitem" className="menu__item" onClick={() => void signOut()}>
+          <button
+            type="button"
+            role="menuitem"
+            className="menu__item"
+            onClick={() => void signOut()}
+          >
             <Icon name="log-out" size={16} /> Sign out
           </button>
         </div>
