@@ -153,6 +153,7 @@ canvas.cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .status i{font:650 calc(3.3*var(--u))/1.25 Figtree;font-style:normal;opacity:.9}
 .agebox{display:flex;align-items:center;gap:calc(4*var(--u));margin-top:calc(5*var(--u))}
 .agebox .av{--s:calc(17*var(--u))}
+.minis{display:grid;gap:calc(2*var(--u))}.mini{display:flex;align-items:center;gap:calc(1.6*var(--u))}.mini .av{--s:calc(9*var(--u))}.mini b{display:block;font:900 calc(8*var(--u))/1 Archivo;font-stretch:70%}.mini i{display:block;font:600 normal calc(2.8*var(--u))/1.2 Figtree;opacity:.7}
 .three .agebox{margin-top:calc(3.2*var(--u))}.three .agebox .av{--s:calc(13*var(--u))}.three .agebox .age{font-size:calc(22*var(--u))}
 .agebox .age{font:900 calc(30*var(--u))/.8 Archivo;font-stretch:62%;font-variant-numeric:tabular-nums}
 .duo{position:relative;height:calc(44*var(--u));margin:calc(6*var(--u)) 0 calc(2*var(--u))}
@@ -249,8 +250,10 @@ function av(id, cls = '', st = '') { const p = P[id], has = D.avatars.includes(i
    a bouncy bass, pumping chord stabs and a synth hook that comes in after the intro. */
 const Music = { ctx: null, on: true, level: 0, bars: 0, VOL: .7,
   start() { if (this.ctx) { this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const c = this.ctx = new AC(); this.out = c.createGain(); this.out.gain.value = 0; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .12;
-    this.out.connect(comp); comp.connect(c.destination); this.out.gain.linearRampToValueAtTime(this.on ? this.VOL : 0, c.currentTime + 1.2);
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+    this.unlockIOS();
+    const c = this.ctx = new AC(); if (c.state !== 'running') c.resume(); this.out = c.createGain(); this.out.gain.value = 0; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .12;
+    this.out.connect(comp); comp.connect(c.destination); this.out.gain.setValueAtTime(0, c.currentTime); this.out.gain.linearRampToValueAtTime(this.on ? this.VOL : 0, c.currentTime + 1.2);
     const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), ch = nb.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; this.nb = nb;
     this.verb = c.createConvolver(); const ir = c.createBuffer(2, c.sampleRate * 1.6, c.sampleRate);
     for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
@@ -260,8 +263,15 @@ const Music = { ctx: null, on: true, level: 0, bars: 0, VOL: .7,
     this.dly = c.createDelay(1); this.dly.delayTime.value = sp * 3; const fb = c.createGain(); fb.gain.value = .32; const dg = c.createGain(); dg.gain.value = .26; const df = c.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 3500;
     this.dly.connect(df); df.connect(fb); fb.connect(this.dly); df.connect(dg); dg.connect(this.out);
     this.step = 0; this.bars = 0; this.next = c.currentTime + .1; this.timer = setInterval(() => this.tick(), 25); },
+  /* iOS mutes Web Audio when the ringer switch is on silent, unless a media element is playing.
+     A looping, silent WAV moves the page into the playback audio session. */
+  unlockIOS() { if (this.tag) { this.tag.play().catch(() => {}); return; }
+    const sr = 8000, n = sr, b = new ArrayBuffer(44 + n * 2), v = new DataView(b), w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
+    const a = this.tag = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); a.loop = true; a.setAttribute('playsinline', ''); a.play().catch(() => {}); },
   toggle() { this.on = !this.on; if (this.ctx) this.out.gain.setTargetAtTime(this.on ? this.VOL : 0, this.ctx.currentTime, .15); return this.on; },
-  pause(p) { if (!this.ctx) return; p ? this.ctx.suspend() : this.ctx.resume(); },
+  pause(p) { if (!this.ctx) return; if (p) { this.ctx.suspend(); this.tag && this.tag.pause(); } else { this.unlockIOS(); this.ctx.resume(); } },
   tick() { const c = this.ctx, sp = 60 / this.bpm / 4; while (this.next < c.currentTime + .15) { this.play(this.step, this.next, this.bars); this.next += sp; this.step = (this.step + 1) % 64; if (this.step % 16 === 0) this.bars++; } },
   CH: [[293.66, 369.99, 440], [277.18, 329.63, 440], [293.66, 369.99, 493.88], [293.66, 392, 493.88]],
   BS: [146.83, 110, 123.47, 98],
@@ -635,7 +645,7 @@ S.push({ id: 'quiz', bg: 'var(--yellow)', fg: 'var(--ink)', dark: true, wait: tr
         if (ok) { const r = b.getBoundingClientRect(), sr = stage.getBoundingClientRect(); FX.burst({ n: 80, x: (r.left + r.width / 2 - sr.left) / sr.width, y: (r.top - sr.top) / sr.height, v: 8 }); } else gsap.fromTo(b, { x: -10 }, { x: 0, duration: .5, ease: 'elastic.out(1,.3)' });
         $('.qmeta', el).textContent = (ok ? 'Correct! ' : 'Nope. ') + Q.why; gsap.from($('.qmeta', el), { autoAlpha: 0, y: 10, duration: .4 }); bar(s.i, (qi + 1) / QUIZ.length);
         s.timer = gsap.delayedCall(2.6, () => { delete el.dataset.lock; qi++; if (qi < QUIZ.length) show(); else { $('.opts', el).innerHTML = ''; $('.qt', el).textContent = `You got ${score} out of ${QUIZ.length}.`; $('.qmeta', el).textContent = score === 4 ? 'Full marks. You clearly read every message.' : score === 3 ? 'Solid. Honorary group admin.' : score === 2 ? 'Half marks. You must have skimmed a few.' : score === 1 ? 'One out of four. Have you muted this chat?' : 'Zero. Are you even in this family?';
-          gsap.fromTo($('.quote', el), { scale: .8 }, { scale: 1, duration: .6, ease: 'back.out(2)' }); if (score >= 3) FX.burst({ n: 140, y: .4 }); s.timer = gsap.delayedCall(2.8, () => next()); } }); }); };
+          gsap.fromTo($('.quote', el), { scale: .8 }, { scale: 1, duration: .6, ease: 'back.out(2)' }); if (score >= 3) FX.burst({ n: 140, y: .4 }); s.timer = gsap.delayedCall(2.8, () => setTimeout(() => next(), 0)); } }); }); };
     tl.call(show, null, .5); return () => { s.timer && s.timer.kill(); delete el.dataset.lock; }; } });
 
 /* 20. AWARDS */
@@ -653,7 +663,7 @@ S.push({ id: 'awards', bg: 'var(--charcoal)', dur: 14,
 
 /* 21. CHAT STATUS */
 S.push({ id: 'status', bg: 'var(--pink)', dur: 13,
-  html: () => { const R = [['granny', 'Married', '47% of her replies go to John'], ['susan', 'Love Triangle', 'Replies split exactly 59–59 between John and Jack'], ['emily', 'It’s Complicated', 'Deleted 6 messages, 5 of them in a row'],
+  html: () => { const R = [['granny', 'Inseparable', '47% of her replies go to John'], ['susan', 'Love Triangle', 'Replies split exactly 59–59 between John and Jack'], ['emily', 'It’s Complicated', 'Deleted 6 messages, 5 of them in a row'],
       ['jeff', 'Single', 'Starts 55 conversations, takes 11.6 minutes to reply'], ['ben', 'Biggest Fan', '40% of his replies go to John'], ['david', 'Open Relationship', 'Sees everything, says little: 36 messages']];
     return `<div class="pad">
     <div class="label">Chat status</div>
@@ -670,7 +680,7 @@ const AGE = {
   jeff: [66, ['18 Facebook links', '49 questions', '“Interesting advice”']],
   emily: [19, ['23 videos', '6 deleted messages', '“Iconic”']],
   paul: [71, ['🚜 Live from the vintage tractor run', '“Working on prototype 2”', '🙄 ×4']],
-  anna: [22, ['“Omg cool”', 'Yeeeoo ×2', '3.2 words a message, the shortest in the chat']],
+  anna: [22, ['“Omg cool”', 'Yeeeoo ×2', '3.3 words a message, the shortest in the chat']],
   annie: [20, ['🙌 ×10', '“Thank you everyone!” ×4']],
   ben: [16, ['16 questions', '“To who???”', '“What is happening!”']],
   libby: [34, ['“Enjoy” ×11', '🥂 ×7']],
@@ -684,12 +694,16 @@ S.push({ id: 'age', bg: 'var(--ink)', dur: 13,
     <p class="lead mt1 l1">Age is just a number. So don’t take this personally.</p>
     ${ids.map(id => `<div class="agebox ab" data-id="${id}">${av(id)}<div><div class="label" style="opacity:.7">${id === viewer ? 'Your chat age' : P[id].name + '’s chat age'}</div><div class="age" style="color:${P[id].color}">0</div></div></div>
     <div class="mt1 ch" style="display:flex;gap:calc(1.4*var(--u));flex-wrap:wrap">${AGE[id][1].map(c => `<span class="chip">${c}</span>`).join('')}</div>`).join('')}
-    <div class="grow"></div><p class="body k">We don’t make the rules.</p></div>`; },
+    <div class="grow"></div>${(() => { const more = ['granny', 'paul', 'adam', 'geri', 'ben', 'susan'].filter(m => !ids.includes(m)).slice(0, ids.length === 3 ? 3 : 4);
+      return `<div class="label mt2" style="opacity:.6">Also on tour</div><div class="minis mt1" style="grid-template-columns:repeat(${more.length},1fr)">${more.map(m => `<div class="mini" data-id="${m}">${av(m)}<div><b style="color:${P[m].color}">0</b><i>${P[m].name}</i></div></div>`).join('')}</div>`; })()}
+    <p class="body k mt2">We don’t make the rules.</p></div>`; },
   build(tl, el) { const stop = contour($('.cv', el), { colors: ['#A0A0F4', '#6f6fd8', '#3b3b8f'], ring: 3.4, cx: .82, cy: .3, levels: 12, step: .36, alpha: (k, N) => .55 - k / N * .4, lw: () => 1.4 });
     lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); const rows = $$('.ab', el), gap = rows.length === 3 ? 2.3 : 2.8;
     rows.forEach((r, i) => { const id = r.dataset.id, age = AGE[id][0], at = 1 + i * gap, from = id === 'john' ? 70 : id === 'jack' ? 18 : age >= 45 ? 19 : 77;
       rise(tl, r, at); count(tl, $('.age', r), age, at + .3, { from, d: 1.6 }); pop(tl, $$('.chip', r.nextElementSibling), at + 1.7, { s: .1 }); });
-    slam(tl, $('.k', el), 1 + rows.length * gap + .3); return stop; } });
+    const mt = 1 + rows.length * gap + .2; lines(tl, $('.minis', el).previousElementSibling, mt);
+    $$('.mini', el).forEach((m, i) => { pop(tl, m, mt + .2 + i * .25); count(tl, $('b', m), AGE[m.dataset.id][0], mt + .3 + i * .25, { from: AGE[m.dataset.id][0] >= 45 ? 19 : 77, d: 1.1 }); });
+    slam(tl, $('.k', el), mt + 1.9); return stop; } });
 
 /* 23. DUO */
 S.push({ id: 'duo', bg: 'var(--orange)', fg: 'var(--ink)', dark: true, dur: 11,
@@ -803,7 +817,7 @@ S.forEach((s, i) => { s.i = i; const el = document.createElement('section'); el.
 let cur = -1, z = 1, held = false, holdT = null;
 function build(s) { s.el.innerHTML = s.html(); s.enter && s.enter(s);
   s.ctx = gsap.context(() => { const tl = gsap.timeline({ paused: true }); s.tl = tl; const cleanup = s.build(tl, s.el, s);
-    if (!s.wait) { const d = Math.max(tl.duration() + .6, s.dur || 7); if (tl.duration() < d) tl.to({}, { duration: d - tl.duration() }); tl.eventCallback('onUpdate', () => bar(s.i, tl.progress())); tl.eventCallback('onComplete', () => { if (cur === s.i) next(); }); }
+    if (!s.wait) { const d = Math.max(tl.duration() + .6, s.dur || 7); if (tl.duration() < d) tl.to({}, { duration: d - tl.duration() }); tl.eventCallback('onUpdate', () => bar(s.i, tl.progress())); tl.eventCallback('onComplete', () => { if (cur === s.i) setTimeout(() => { if (cur === s.i && !held) next(); }, 0); }); }
     return cleanup; }, s.el); }
 function hide(s) { if (!s) return; s.ctx && s.ctx.revert(); s.ctx = null; s.tl = null; s.el.classList.remove('on'); s.el.style.clipPath = ''; s.el.style.opacity = ''; s.el.innerHTML = ''; }
 function go(n, pt) { if (n < 0 || n >= S.length || n === cur) return; const prev = S[cur], ns = S[n], fwd = !prev || n > cur;
