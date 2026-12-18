@@ -584,12 +584,12 @@ S.push({ id: 'star', bg: 'var(--blush)', fg: 'var(--ink)', dark: true, dur: 11,
     <div class="label">The breakout stars</div>
     <p class="lead mt2 l1">Your biggest stars of 2026 were…</p>
     <h2 class="disp mt3 t" style="font-size:calc(17*var(--u))">Maggie<br>&amp; Patrick.</h2>
-    <div class="mt2" style="display:flex;align-items:flex-end;gap:calc(2.4*var(--u))"><div class="mega num" style="font-size:calc(26*var(--u))">0</div><div class="lead" style="padding-bottom:calc(1.6*var(--u))">of the chat’s<br>hearts, stolen</div></div>
+    <div class="mt2" style="display:flex;align-items:flex-end;gap:calc(2.4*var(--u))"><div class="mega num" style="font-size:calc(30*var(--u))">0</div><div class="lead" style="padding-bottom:calc(2*var(--u))">mentions<br>between them</div></div>
     <div class="vip mt2"><b>VIP</b><span>Official chat VIPs<br>Access all areas · 2026 tour</span></div>
     <div class="grow"></div>
     <p class="body k">Braces off for Maggie 💪 (“Keep er lit Maggie”). A dinosaur chocolate cake for Patrick’s birthday. And a stack of messages signed “love Maggie” and “love Patrick”.</p>
     <p class="small mt2 k2">Runners-up: Holly & Penny, 32 mentions. Not bad for two dogs.</p></div>`,
-  build(tl, el) { drift($$('.blob', el)); lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .3); slam(tl, $('.t', el), 1.5, { from: 3 }); count(tl, $('.num', el), 100, 2, { d: 1.3, suf: '%' }); tl.from($('.vip', el), { scale: 0, rotation: -25, duration: .7, ease: 'back.out(1.8)' }, 3);
+  build(tl, el) { drift($$('.blob', el)); lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .3); slam(tl, $('.t', el), 1.5, { from: 3 }); count(tl, $('.num', el), 98, 2, { d: 1.3 }); tl.from($('.vip', el), { scale: 0, rotation: -25, duration: .7, ease: 'back.out(1.8)' }, 3);
     tl.call(() => FX.burst({ n: 90, y: .45, colors: ['#F037A5', '#fff', '#FAE62D', '#CFF6FC'] }), null, 1.8); lines(tl, $('.k', el), 3.2); lines(tl, $('.k2', el), 4.2); } });
 
 /* 18. STORYLINES */
