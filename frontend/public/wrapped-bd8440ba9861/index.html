@@ -141,10 +141,10 @@ canvas.cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .opt .av{--s:calc(10*var(--u))}
 .opt.ok{background:#14B85A}.opt.no{background:var(--red)}.opt.dim{opacity:.35}
 .qmeta{min-height:calc(14*var(--u));margin-top:calc(4*var(--u))}
-.charms{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(4.5*var(--u)) calc(2.5*var(--u));margin-top:calc(5*var(--u))}
+.charms{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3.2*var(--u)) calc(2.5*var(--u));margin-top:calc(4*var(--u))}
 .charm{display:flex;flex-direction:column;align-items:center;text-align:center;gap:calc(1.2*var(--u))}
-.charm .orb{width:calc(20*var(--u));height:calc(20*var(--u));border-radius:50%;display:grid;place-items:center;font-size:calc(9*var(--u));background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 7%,rgba(255,255,255,.25) 18%,transparent 42%),radial-gradient(circle at 50% 60%,var(--c),color-mix(in srgb,var(--c) 55%,#000));box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 -6px 14px rgba(0,0,0,.25)}
-.charm b{font:900 calc(4.1*var(--u))/1 Archivo;font-stretch:85%;letter-spacing:-.02em;margin-top:calc(1*var(--u))}
+.charm .orb{width:calc(16*var(--u));height:calc(16*var(--u));border-radius:50%;display:grid;place-items:center;font-size:calc(7.5*var(--u));background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 7%,rgba(255,255,255,.25) 18%,transparent 42%),radial-gradient(circle at 50% 60%,var(--c),color-mix(in srgb,var(--c) 55%,#000));box-shadow:0 8px 22px rgba(0,0,0,.45),inset 0 -6px 14px rgba(0,0,0,.25)}
+.charm b{font:900 calc(3.8*var(--u))/1 Archivo;font-stretch:85%;letter-spacing:-.02em;margin-top:calc(1*var(--u))}
 .charm span{font:750 calc(3*var(--u))/1.2 Figtree;opacity:.75}
 .charm em{font:800 calc(2.8*var(--u))/1.2 Figtree;font-style:normal;color:var(--c)}
 .status{display:flex;align-items:center;gap:calc(3.4*var(--u));padding:calc(2.2*var(--u)) 0;border-bottom:1px solid rgba(255,255,255,.2)}
@@ -153,6 +153,7 @@ canvas.cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .status i{font:650 calc(3.3*var(--u))/1.25 Figtree;font-style:normal;opacity:.9}
 .agebox{display:flex;align-items:center;gap:calc(4*var(--u));margin-top:calc(5*var(--u))}
 .agebox .av{--s:calc(17*var(--u))}
+.three .agebox{margin-top:calc(3.2*var(--u))}.three .agebox .av{--s:calc(13*var(--u))}.three .agebox .age{font-size:calc(22*var(--u))}
 .agebox .age{font:900 calc(30*var(--u))/.8 Archivo;font-stretch:62%;font-variant-numeric:tabular-nums}
 .duo{position:relative;height:calc(44*var(--u));margin:calc(6*var(--u)) 0 calc(2*var(--u))}
 .duo .av{--s:calc(40*var(--u));position:absolute;top:0;box-shadow:0 0 0 calc(1.4*var(--u)) var(--orange)}
@@ -163,6 +164,9 @@ canvas.cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .book .cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 45%,rgba(0,0,0,.65))}
 .book .ttl{position:absolute;left:8%;right:8%;top:7%;z-index:2;color:#fff;font:900 calc(7.6*var(--u))/.88 Archivo;font-stretch:80%;letter-spacing:-.03em;text-transform:uppercase}
 .book .by{position:absolute;left:8%;right:8%;bottom:6%;z-index:2;color:var(--yellow);font:800 calc(3*var(--u))/1.2 Figtree;letter-spacing:.1em;text-transform:uppercase}
+.vip{align-self:flex-start;display:inline-flex;align-items:center;gap:calc(3*var(--u));background:var(--ink);color:var(--blush);padding:calc(2.2*var(--u)) calc(4*var(--u)) calc(2.2*var(--u)) calc(3*var(--u));border-radius:calc(3*var(--u));transform:rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.22)}
+.vip b{font:900 calc(9*var(--u))/1 Archivo;font-stretch:80%;color:var(--yellow);letter-spacing:.02em;border-right:2px dashed rgba(255,255,255,.3);padding-right:calc(3*var(--u))}
+.vip span{font:800 calc(3*var(--u))/1.3 Figtree;letter-spacing:.1em;text-transform:uppercase}
 .poem{font:italic 600 calc(4.2*var(--u))/1.35 Georgia,serif;text-align:center;margin-top:calc(5*var(--u))}
 .pl{position:absolute;left:7cqw;right:7cqw;top:calc(var(--top) + 19*var(--u));border-radius:calc(6*var(--u));overflow:hidden;background:var(--charcoal);box-shadow:0 30px 70px rgba(0,0,0,.6);transform-style:preserve-3d}
 .pl .cov{position:relative;height:calc(54*var(--u));background:var(--c);overflow:hidden;display:grid;place-items:center}
@@ -235,29 +239,54 @@ function av(id, cls = '', st = '') { const p = P[id], has = D.avatars.includes(i
   return `<div class="av ${cls}" style="--c:${p.color};${st}">${has ? `<img src="media/avatars/${id}.jpg" alt="">` : `<span>${p.name[0]}</span>`}</div>`; }
 
 /* ---------- music: original generative beat (Web Audio) ---------- */
-const Music = { ctx: null, on: true, level: 0,
+/* An original, upbeat 126 BPM track, made in the browser: D–A–Bm–G, four-on-the-floor kick, claps, off-beat hats,
+   a bouncy bass, pumping chord stabs and a synth hook that comes in after the intro. */
+const Music = { ctx: null, on: true, level: 0, bars: 0, VOL: .7,
   start() { if (this.ctx) { this.ctx.resume(); return; } const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
-    const c = this.ctx = new AC(); this.out = c.createGain(); this.out.gain.value = 0; const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 3;
-    this.out.connect(comp); comp.connect(c.destination); this.out.gain.linearRampToValueAtTime(this.on ? .62 : 0, c.currentTime + 2.5);
+    const c = this.ctx = new AC(); this.out = c.createGain(); this.out.gain.value = 0; const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = .003; comp.release.value = .12;
+    this.out.connect(comp); comp.connect(c.destination); this.out.gain.linearRampToValueAtTime(this.on ? this.VOL : 0, c.currentTime + 1.2);
     const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), ch = nb.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1; this.nb = nb;
-    this.verb = c.createConvolver(); const ir = c.createBuffer(2, c.sampleRate * 2.2, c.sampleRate);
-    for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 2.6); }
-    this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = .22; this.verb.connect(vg); vg.connect(this.out);
-    this.bpm = 112; this.step = 0; this.next = c.currentTime + .15; this.timer = setInterval(() => this.tick(), 25); },
-  toggle() { this.on = !this.on; if (this.ctx) this.out.gain.setTargetAtTime(this.on ? .62 : 0, this.ctx.currentTime, .15); return this.on; },
+    this.verb = c.createConvolver(); const ir = c.createBuffer(2, c.sampleRate * 1.6, c.sampleRate);
+    for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3); }
+    this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = .18; this.verb.connect(vg); vg.connect(this.out);
+    this.bpm = 126; const sp = 60 / this.bpm / 4;
+    this.pump = c.createGain(); this.pump.connect(this.out); this.pump.connect(this.verb);
+    this.dly = c.createDelay(1); this.dly.delayTime.value = sp * 3; const fb = c.createGain(); fb.gain.value = .32; const dg = c.createGain(); dg.gain.value = .26; const df = c.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 3500;
+    this.dly.connect(df); df.connect(fb); fb.connect(this.dly); df.connect(dg); dg.connect(this.out);
+    this.step = 0; this.bars = 0; this.next = c.currentTime + .1; this.timer = setInterval(() => this.tick(), 25); },
+  toggle() { this.on = !this.on; if (this.ctx) this.out.gain.setTargetAtTime(this.on ? this.VOL : 0, this.ctx.currentTime, .15); return this.on; },
   pause(p) { if (!this.ctx) return; p ? this.ctx.suspend() : this.ctx.resume(); },
-  tick() { const c = this.ctx, sp = 60 / this.bpm / 4; while (this.next < c.currentTime + .15) { this.play(this.step, this.next); this.next += sp; this.step = (this.step + 1) % 64; } },
-  CH: [[174.6, 220, 261.6, 329.6], [220, 261.6, 329.6, 392], [146.8, 174.6, 220, 261.6], [233.1, 293.7, 349.2, 440]], BS: [87.3, 110, 73.4, 58.3],
+  tick() { const c = this.ctx, sp = 60 / this.bpm / 4; while (this.next < c.currentTime + .15) { this.play(this.step, this.next, this.bars); this.next += sp; this.step = (this.step + 1) % 64; if (this.step % 16 === 0) this.bars++; } },
+  CH: [[293.66, 369.99, 440], [277.18, 329.63, 440], [293.66, 369.99, 493.88], [293.66, 392, 493.88]],
+  BS: [146.83, 110, 123.47, 98],
+  HOOK: { 0: [440, 2], 2: [587.33, 2], 4: [739.99, 2], 6: [659.26, 2], 8: [587.33, 3], 11: [440, 1], 12: [587.33, 4],
+    16: [554.37, 2], 18: [659.26, 2], 20: [880, 2], 22: [659.26, 2], 24: [554.37, 4], 28: [659.26, 4],
+    32: [493.88, 2], 34: [587.33, 2], 36: [739.99, 2], 38: [659.26, 2], 40: [587.33, 3], 43: [493.88, 1], 44: [587.33, 4],
+    48: [493.88, 2], 50: [587.33, 2], 52: [783.99, 2], 54: [739.99, 2], 56: [659.26, 4], 60: [587.33, 2], 62: [554.37, 2] },
   env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); },
-  play(s, t) { const c = this.ctx, b = s % 16, bar = Math.floor(s / 16) % 4;
-    if (b % 4 === 0) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(42, t + .14); this.env(g, t, .004, .9, .32); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + .4);
-      const dl = Math.max(0, (t - c.currentTime) * 1000); setTimeout(() => { this.level = 1; }, dl); }
-    if (b === 4 || b === 12) { const n = c.createBufferSource(); n.buffer = this.nb; const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1800; f.Q.value = .8; const g = c.createGain(); this.env(g, t, .002, .32, .16); n.connect(f); f.connect(g); g.connect(this.out); g.connect(this.verb); n.start(t, Math.random()); n.stop(t + .25); }
-    if (s % 2 === 1) { const n = c.createBufferSource(); n.buffer = this.nb; const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7500; const g = c.createGain(); this.env(g, t, .001, b % 4 === 2 ? .12 : .05, .05); n.connect(f); f.connect(g); g.connect(this.out); n.start(t, Math.random()); n.stop(t + .08); }
-    if (b === 0 || b === 6 || b === 10) { const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o.frequency.value = this.BS[bar]; f.type = 'lowpass'; f.frequency.setValueAtTime(600, t); f.frequency.exponentialRampToValueAtTime(140, t + .3); this.env(g, t, .01, .28, .34); o.connect(f); f.connect(g); g.connect(this.out); o.start(t); o.stop(t + .4); }
-    if (b === 0) { const dur = 60 / this.bpm * 4; this.CH[bar].forEach((fq, k) => { const o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = fq; o.detune.value = (k % 2 ? 6 : -6); f.type = 'lowpass'; f.frequency.value = 1400;
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.045, t + .5); g.gain.setValueAtTime(.045, t + dur - .6); g.gain.linearRampToValueAtTime(0.0001, t + dur + .3); o.connect(f); f.connect(g); g.connect(this.out); g.connect(this.verb); o.start(t); o.stop(t + dur + .4); }); }
-    if (s % 2 === 0 && (s % 32 > 15)) { const ch = this.CH[bar], fq = ch[(s / 2) % 4] * 2, o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; o.frequency.value = fq; this.env(g, t, .004, .07, .22); o.connect(g); g.connect(this.out); g.connect(this.verb); o.start(t); o.stop(t + .3); }
+  noise(t, f, type, q, peak, dec, dest) { const c = this.ctx, n = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); n.buffer = this.nb; fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+    this.env(g, t, .001, peak, dec); n.connect(fl); fl.connect(g); g.connect(dest || this.out); n.start(t, Math.random() * .5); n.stop(t + dec + .05); },
+  tone(t, f, type, peak, dec, dest, cut) { const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.value = f; this.env(g, t, .004, peak, dec);
+    if (cut) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = cut; o.connect(fl); fl.connect(g); } else o.connect(g); g.connect(dest || this.out); o.start(t); o.stop(t + dec + .06); },
+  play(s, t, B) { const c = this.ctx, b = s % 16, bar = Math.floor(s / 16) % 4, sp = 60 / this.bpm / 4, sec = B % 16;
+    if (b % 4 === 0) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(48, t + .11); this.env(g, t, .002, 1, .26); o.connect(g); g.connect(this.out); o.start(t); o.stop(t + .32);
+      this.noise(t, 3500, 'bandpass', 1, .2, .02);
+      this.pump.gain.cancelScheduledValues(t); this.pump.gain.setValueAtTime(.35, t); this.pump.gain.linearRampToValueAtTime(1, t + .2);
+      setTimeout(() => { this.level = 1; }, Math.max(0, (t - c.currentTime) * 1000)); }
+    if (B >= 2 && (b === 4 || b === 12)) { [0, .011, .022].forEach((d, k) => this.noise(t + d, 1400, 'bandpass', .9, k === 2 ? .45 : .3, k === 2 ? .16 : .02)); this.noise(t + .022, 1400, 'bandpass', .9, .16, .25, this.verb); }
+    if (b % 4 === 2) this.noise(t, 9000, 'highpass', .7, .15, .09); else if (B >= 1) this.noise(t, 10000, 'highpass', .7, b % 2 ? .07 : .04, .03);
+    if (B >= 4 && [0, 3, 6, 8, 10, 11, 14].includes(b)) { const f = this.BS[bar] * (b === 6 || b === 11 || b === 14 ? 2 : 1), o = c.createOscillator(), o2 = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+      o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = f; o2.frequency.value = f * 1.003; fl.type = 'lowpass'; fl.Q.value = 6; fl.frequency.setValueAtTime(1800, t); fl.frequency.exponentialRampToValueAtTime(260, t + .14);
+      this.env(g, t, .004, .2, .15); o.connect(fl); o2.connect(fl); fl.connect(g); g.connect(this.out); o.start(t); o2.start(t); o.stop(t + .2); o2.stop(t + .2); }
+    if (b % 4 === 2) this.CH[bar].forEach(f => { this.tone(t, f, 'sawtooth', .03, .2, this.pump, 2600); this.tone(t, f * 2, 'triangle', .02, .18, this.pump); });
+    if (b === 0) { const dur = sp * 16; this.CH[bar].forEach((f, k) => { const o = c.createOscillator(), g = c.createGain(); o.type = 'triangle'; o.frequency.value = f; o.detune.value = k % 2 ? 7 : -7;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(.022, t + .3); g.gain.setValueAtTime(.022, t + dur - .3); g.gain.linearRampToValueAtTime(0.0001, t + dur + .2); o.connect(g); g.connect(this.pump); o.start(t); o.stop(t + dur + .3); }); }
+    const h = this.HOOK[s];
+    if (B >= 8 && sec >= 8) { if (h) { const [f, len] = h, d = len * sp * .9, o = c.createOscillator(), o2 = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+        o.type = 'square'; o2.type = 'sawtooth'; o.frequency.value = f; o2.frequency.value = f; o2.detune.value = 9; fl.type = 'lowpass'; fl.frequency.value = 3800;
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.055, t + .008); g.gain.setValueAtTime(.055, t + d * .6); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(fl); o2.connect(fl); fl.connect(g); g.connect(this.out); g.connect(this.dly); o.start(t); o2.start(t); o.stop(t + d + .05); o2.stop(t + d + .05); } }
+    else if (B >= 4 && s % 2 === 0) this.tone(t, this.CH[bar][(s / 2) % 3] * 2, 'triangle', .045, .14, this.dly);
   }
 };
 gsap.ticker.add(() => { Music.level *= .9; });
@@ -555,34 +584,37 @@ S.push({ id: 'star', bg: 'var(--blush)', fg: 'var(--ink)', dark: true, dur: 11,
     <div class="label">The breakout stars</div>
     <p class="lead mt2 l1">Your biggest stars of 2026 were…</p>
     <h2 class="disp mt3 t" style="font-size:calc(17*var(--u))">Maggie<br>&amp; Patrick.</h2>
-    <div class="mt2" style="display:flex;align-items:flex-end;gap:calc(2*var(--u))"><div class="mega num" style="font-size:calc(30*var(--u))">0</div><div class="lead" style="padding-bottom:calc(2*var(--u))">mentions<br>between them</div></div>
+    <div class="mt2" style="display:flex;align-items:flex-end;gap:calc(2.4*var(--u))"><div class="mega num" style="font-size:calc(26*var(--u))">0</div><div class="lead" style="padding-bottom:calc(1.6*var(--u))">of the chat’s<br>hearts, stolen</div></div>
+    <div class="vip mt2"><b>VIP</b><span>Official chat VIPs<br>Access all areas · 2026 tour</span></div>
     <div class="grow"></div>
     <p class="body k">Braces off for Maggie 💪 (“Keep er lit Maggie”). A dinosaur chocolate cake for Patrick’s birthday. And a stack of messages signed “love Maggie” and “love Patrick”.</p>
     <p class="small mt2 k2">Runners-up: Holly & Penny, 32 mentions. Not bad for two dogs.</p></div>`,
-  build(tl, el) { drift($$('.blob', el)); lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .3); slam(tl, $('.t', el), 1.5, { from: 3 }); count(tl, $('.num', el), 98, 2, { d: 1.3 });
+  build(tl, el) { drift($$('.blob', el)); lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .3); slam(tl, $('.t', el), 1.5, { from: 3 }); count(tl, $('.num', el), 100, 2, { d: 1.3, suf: '%' }); tl.from($('.vip', el), { scale: 0, rotation: -25, duration: .7, ease: 'back.out(1.8)' }, 3);
     tl.call(() => FX.burst({ n: 90, y: .45, colors: ['#F037A5', '#fff', '#FAE62D', '#CFF6FC'] }), null, 1.8); lines(tl, $('.k', el), 3.2); lines(tl, $('.k2', el), 4.2); } });
 
 /* 18. STORYLINES */
-S.push({ id: 'plots', bg: 'var(--violet)', dur: 15,
+S.push({ id: 'plots', bg: 'var(--violet)', dur: 16,
   html: () => `<div class="pad">
     <div class="label" style="color:var(--lime)">The storylines of 2026</div>
     <p class="lead mt1 l1">Every great tour has a few subplots.</p>
     <div class="grow" style="position:relative;margin-top:calc(5*var(--u))">
       <div class="card c1" style="top:0;transform:rotate(-2deg)"><span class="tag">Season 1 · Dental drama</span><h3>The Benji Saga</h3><p class="body">Feb: Benji the dentist gets engaged in Vietnam. May: the #Benji4CEO campaign launches. July: “Sacked!” Granny gets the low-down straight from the dentist’s chair. John starts making a placard.</p></div>
       <div class="card c2" style="top:0;background:var(--lime);transform:rotate(2deg)"><span class="tag">Season 1 · Cake</span><h3>Colin’s Big Year</h3><p class="body">Snubbed at Emily’s birthday (“I don’t like real cake 🤮”). A St Patrick’s Day cameo. A big day out in June. And on 26 Aug, at last: “Colin made it to London!”</p></div>
-      <div class="card c3" style="top:0;background:var(--ice);transform:rotate(-1deg)"><span class="tag">Breaking news · 31 July</span><h3>The Cow in the Lagan</h3><div class="photo" style="position:relative;width:100%;aspect-ratio:16/8;margin-bottom:calc(3*var(--u))"><img src="media/cow.jpg" alt=""></div><p class="body">Police called. Fire brigade on standby. Then the happy ending, from John: “The cow was fresian in the water so decided to moove on!”</p></div>
+      <div class="card c3" style="top:0;background:var(--yellow);transform:rotate(1.5deg)"><span class="tag">Season 1 · Classical</span><h3>Adam’s Classic FM Campaign</h3><p class="body">Jan: voting opens for the Hall of Fame. Adam backs Dvořák and the Flower Duet. Anna: “Most of Adam’s votes are British Airways themed.” April, Jack: “Good vote Adam! Inside the top 200.” Adam: “Proud to have played my part.”</p></div>
+      <div class="card c4" style="top:0;background:var(--ice);transform:rotate(-1deg)"><span class="tag">Breaking news · 31 July</span><h3>The Cow in the Lagan</h3><div class="photo" style="position:relative;width:100%;aspect-ratio:16/8;margin-bottom:calc(3*var(--u))"><img src="media/cow.jpg" alt=""></div><p class="body">Police called. Fire brigade on standby. Then the happy ending, from John: “The cow was fresian in the water so decided to moove on!”</p></div>
     </div></div>`,
-  build(tl, el) { lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); const cs = [$('.c1', el), $('.c2', el), $('.c3', el)];
-    cs.forEach((c, i) => { const at = .8 + i * 4; tl.from(c, { y: 500, rotation: i % 2 ? 14 : -14, duration: .9, ease: 'expo.out' }, at); if (i < 2) tl.to(c, { y: -40 - i * 10, scale: .9 - i * .02, autoAlpha: .0, duration: .6, ease: 'power3.in' }, at + 3.5); }); } });
+  build(tl, el) { lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); const cs = [$('.c1', el), $('.c2', el), $('.c3', el), $('.c4', el)];
+    cs.forEach((c, i) => { const at = .8 + i * 3.6; tl.from(c, { y: 500, rotation: i % 2 ? 14 : -14, duration: .9, ease: 'expo.out' }, at); if (i < cs.length - 1) tl.to(c, { y: -40 - i * 10, scale: .9 - i * .02, autoAlpha: .0, duration: .6, ease: 'power3.in' }, at + 3.1); }); } });
 
 /* 19. QUIZ */
 const QUIZ = [
   { q: 'Colander at the ready', a: 'jeff', o: ['john', 'jeff', 'ben', 'granny'], why: 'Jeff, 12 Aug. No eclipse glasses? No problem.' },
   { q: 'Apparently my mashed potatoes are coming shaped like pears 🍐', a: 'susan', o: ['granny', 'libby', 'susan', 'anna'], why: 'Susan, 14 Nov, reviewing the New Bunratty. Final score: 6/10.' },
-  { q: 'Nearly offered him korma actually', a: 'john', o: ['paul', 'john', 'david', 'jeff'], why: 'John, 15 Apr, after trying to invite the delivery truck driver in for a cup of tea.' }];
+  { q: 'Nearly offered him korma actually', a: 'john', o: ['paul', 'john', 'david', 'jeff'], why: 'John, 15 Apr, after trying to invite the delivery truck driver in for a cup of tea.' },
+  { q: 'This fla business is a full time job it seems', a: 'adam', o: ['ben', 'jeff', 'adam', 'jack'], why: 'Adam, 6 Aug, as John’s Fleadh videos kept on coming.' }];
 S.push({ id: 'quiz', bg: 'var(--yellow)', fg: 'var(--ink)', dark: true, wait: true,
   html: () => `<div class="qmark disp" style="position:absolute;right:-6%;bottom:-4%;font-size:calc(90*var(--u));line-height:.8;color:transparent;-webkit-text-stroke:3px rgba(18,18,18,.16)">?</div><div class="pad">
-    <div class="label">Pop quiz · <span class="qn">1</span> of 3</div>
+    <div class="label">Pop quiz · <span class="qn">1</span> of ${QUIZ.length}</div>
     <p class="lead mt1 l1">Who said it?</p>
     <div class="quote mt3"><span class="qt"></span></div>
     <div class="opts"></div>
@@ -595,21 +627,22 @@ S.push({ id: 'quiz', bg: 'var(--yellow)', fg: 'var(--ink)', dark: true, wait: tr
       $$('.opt', el).forEach(b => b.onclick = e => { e.stopPropagation(); if (el.dataset.lock) return; el.dataset.lock = 1; const ok = b.dataset.id === Q.a; if (ok) score++;
         $$('.opt', el).forEach(x => x.classList.add(x.dataset.id === Q.a ? 'ok' : (x === b ? 'no' : 'dim')));
         if (ok) { const r = b.getBoundingClientRect(), sr = stage.getBoundingClientRect(); FX.burst({ n: 80, x: (r.left + r.width / 2 - sr.left) / sr.width, y: (r.top - sr.top) / sr.height, v: 8 }); } else gsap.fromTo(b, { x: -10 }, { x: 0, duration: .5, ease: 'elastic.out(1,.3)' });
-        $('.qmeta', el).textContent = (ok ? 'Correct! ' : 'Nope. ') + Q.why; gsap.from($('.qmeta', el), { autoAlpha: 0, y: 10, duration: .4 }); bar(s.i, (qi + 1) / 3);
-        s.timer = gsap.delayedCall(2.6, () => { delete el.dataset.lock; qi++; if (qi < 3) show(); else { $('.opts', el).innerHTML = ''; $('.qt', el).textContent = `You got ${score} out of 3.`; $('.qmeta', el).textContent = score === 3 ? 'Full marks. You clearly read every message.' : score === 2 ? 'Solid. Honorary group admin.' : score === 1 ? 'One out of three. Have you muted this chat?' : 'Zero. Are you even in this family?';
-          gsap.fromTo($('.quote', el), { scale: .8 }, { scale: 1, duration: .6, ease: 'back.out(2)' }); if (score >= 2) FX.burst({ n: 140, y: .4 }); s.timer = gsap.delayedCall(2.8, () => next()); } }); }); };
+        $('.qmeta', el).textContent = (ok ? 'Correct! ' : 'Nope. ') + Q.why; gsap.from($('.qmeta', el), { autoAlpha: 0, y: 10, duration: .4 }); bar(s.i, (qi + 1) / QUIZ.length);
+        s.timer = gsap.delayedCall(2.6, () => { delete el.dataset.lock; qi++; if (qi < QUIZ.length) show(); else { $('.opts', el).innerHTML = ''; $('.qt', el).textContent = `You got ${score} out of ${QUIZ.length}.`; $('.qmeta', el).textContent = score === 4 ? 'Full marks. You clearly read every message.' : score === 3 ? 'Solid. Honorary group admin.' : score === 2 ? 'Half marks. You must have skimmed a few.' : score === 1 ? 'One out of four. Have you muted this chat?' : 'Zero. Are you even in this family?';
+          gsap.fromTo($('.quote', el), { scale: .8 }, { scale: 1, duration: .6, ease: 'back.out(2)' }); if (score >= 3) FX.burst({ n: 140, y: .4 }); s.timer = gsap.delayedCall(2.8, () => next()); } }); }); };
     tl.call(show, null, .5); return () => { s.timer && s.timer.kill(); delete el.dataset.lock; }; } });
 
 /* 20. AWARDS */
 S.push({ id: 'awards', bg: 'var(--charcoal)', dur: 14,
   html: () => { const A = [['🎙️', 'Live Commentator', 'john', '29 score updates'], ['⚡', 'Speed Demon', 'susan', '48-second replies'], ['⛅', 'Weather Desk', 'granny', '47 forecasts'],
-      ['🔗', 'Link Machine', 'jeff', '31 links'], ['💕', 'Emoji Royalty', 'geri', 'every 💕 in the chat'], ['‼️', 'Exclamation Station', 'adam', '0.85 per message!!'],
+      ['🔗', 'Link Machine', 'jeff', '31 links'], ['💕', 'Emoji Royalty', 'geri', 'every 💕 in the chat'], ['‼️', 'Exclamation Station', 'adam', '44 !s in 54 messages'],
+      ['🪁', 'Kite Engineer', 'paul', '“Working on prototype 2”'], ['📣', 'Hype Machine', 'anna', '“Amazing” ×5, “Brilliant” ×4'], ['🥂', 'Chief Enjoyer', 'libby', '“Enjoy” ×11'],
       ['🗑️', 'Undo Button', 'emily', '6 deletes, 5 in a row'], ['📵', 'Wrong Chat', 'jack', '4 misfires'], ['🙌', 'Raise the Roof', 'annie', '10 of the 11 🙌']];
     return `<div class="pad">
     <div class="label" style="color:var(--yellow)">Backstage awards</div>
-    <p class="lead mt1 l1">Every band member gets a charm.</p>
+    <p class="lead mt1 l1">And the charms go to…</p>
     <div class="charms">${A.map(([e, t, id, w]) => `<div class="charm" style="--c:${P[id].color}"><div class="orb">${e}</div><b>${t}</b><span>${P[id].name}</span><em>${w}</em></div>`).join('')}</div></div>`; },
-  build(tl, el) { lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); $$('.charm', el).forEach((c, i) => { const at = .8 + i * .45; tl.from($('.orb', c), { scale: 0, rotation: -90, duration: .8, ease: 'elastic.out(1,.55)' }, at).from([...c.children].slice(1), { autoAlpha: 0, y: 10, duration: .4, stagger: .05 }, at + .2); });
+  build(tl, el) { lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); $$('.charm', el).forEach((c, i) => { const at = .8 + i * .4; tl.from($('.orb', c), { scale: 0, rotation: -90, duration: .8, ease: 'elastic.out(1,.55)' }, at).from([...c.children].slice(1), { autoAlpha: 0, y: 10, duration: .4, stagger: .05 }, at + .2); });
     gsap.to($$('.orb', el), { y: -4, duration: 1.4, yoyo: true, repeat: -1, ease: 'sine.inOut', stagger: { each: .15, from: 'random' } }); } });
 
 /* 21. CHAT STATUS */
@@ -623,18 +656,34 @@ S.push({ id: 'status', bg: 'var(--pink)', dur: 13,
   build(tl, el) { lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); $$('.status', el).forEach((r, i) => { tl.from(r, { x: -60, autoAlpha: 0, duration: .7, ease: 'expo.out' }, 1 + i * .6); tl.from($('.av', r), { scale: 0, duration: .5, ease: 'back.out(2)' }, 1.1 + i * .6); }); } });
 
 /* 22. CHAT AGE */
+const AGE = {
+  john: [24, ['Yeoooo ×5', 'Class ×9', 'Hahaha ×16']],
+  jack: [61, ['“Godspeed”', '“Good lord”', '“Quel dommage”', 'Excellent ×9']],
+  granny: [21, ['🤩 ×11', '😻 ×5', 'An emoji in nearly half her messages']],
+  susan: [26, ['“Ofc” ×3', '48-second replies', 'Group admin']],
+  jeff: [66, ['18 Facebook links', '49 questions', '“Interesting advice”']],
+  emily: [19, ['23 videos', '6 deleted messages', '“Iconic”']],
+  paul: [71, ['🚜 Live from the vintage tractor run', '“Working on prototype 2”', '🙄 ×4']],
+  anna: [22, ['“Omg cool”', 'Yeeeoo ×2', '3.2 words a message, the shortest in the chat']],
+  annie: [20, ['🙌 ×10', '“Thank you everyone!” ×4']],
+  ben: [16, ['16 questions', '“To who???”', '“What is happening!”']],
+  libby: [34, ['“Enjoy” ×11', '🥂 ×7']],
+  geri: [68, ['“….” in 27 messages', '💕 ×20']],
+  adam: [67, ['Dvořák + the Flower Duet', 'Fauré’s Requiem', 'Classic FM Hall of Fame voter']],
+  david: [33, ['😁 ×6', '“Is that AI 😂?”']] };
 S.push({ id: 'age', bg: 'var(--ink)', dur: 13,
-  html: () => `<canvas class="cv"></canvas><div class="pad">
+  html: () => { const ids = viewer && viewer !== 'john' && viewer !== 'jack' ? [viewer, 'john', 'jack'] : ['john', 'jack'];
+    return `<canvas class="cv"></canvas><div class="pad${ids.length === 3 ? ' three' : ''}">
     <div class="label" style="color:var(--lavender)">Chat age</div>
     <p class="lead mt1 l1">Age is just a number. So don’t take this personally.</p>
-    <div class="agebox a1">${av('john')}<div><div class="label" style="opacity:.7">John’s chat age</div><div class="age n1" style="color:var(--lime)">70</div></div></div>
-    <div class="mt1 c1" style="display:flex;gap:calc(1.4*var(--u));flex-wrap:wrap"><span class="chip">Yeoooo ×5</span><span class="chip">Class ×9</span><span class="chip">Hahaha ×16</span></div>
-    <div class="agebox a2">${av('jack')}<div><div class="label" style="opacity:.7">Jack’s chat age</div><div class="age n2" style="color:var(--coral)">18</div></div></div>
-    <div class="mt1 c2" style="display:flex;gap:calc(1.4*var(--u));flex-wrap:wrap"><span class="chip">“Godspeed”</span><span class="chip">“Good lord”</span><span class="chip">“Quel dommage”</span></div>
-    <div class="grow"></div><p class="body k">We don’t make the rules.</p></div>`,
+    ${ids.map(id => `<div class="agebox ab" data-id="${id}">${av(id)}<div><div class="label" style="opacity:.7">${id === viewer ? 'Your chat age' : P[id].name + '’s chat age'}</div><div class="age" style="color:${P[id].color}">0</div></div></div>
+    <div class="mt1 ch" style="display:flex;gap:calc(1.4*var(--u));flex-wrap:wrap">${AGE[id][1].map(c => `<span class="chip">${c}</span>`).join('')}</div>`).join('')}
+    <div class="grow"></div><p class="body k">We don’t make the rules.</p></div>`; },
   build(tl, el) { const stop = contour($('.cv', el), { colors: ['#A0A0F4', '#6f6fd8', '#3b3b8f'], ring: 3.4, cx: .82, cy: .3, levels: 12, step: .36, alpha: (k, N) => .55 - k / N * .4, lw: () => 1.4 });
-    lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); rise(tl, $('.a1', el), 1); count(tl, $('.n1', el), 24, 1.3, { from: 70, d: 1.8 }); pop(tl, $$('.c1 .chip', el), 2.8, { s: .1 });
-    rise(tl, $('.a2', el), 3.8); count(tl, $('.n2', el), 61, 4.1, { from: 18, d: 1.8 }); pop(tl, $$('.c2 .chip', el), 5.6, { s: .1 }); slam(tl, $('.k', el), 6.6); return stop; } });
+    lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); const rows = $$('.ab', el), gap = rows.length === 3 ? 2.3 : 2.8;
+    rows.forEach((r, i) => { const id = r.dataset.id, age = AGE[id][0], at = 1 + i * gap, from = id === 'john' ? 70 : id === 'jack' ? 18 : age >= 45 ? 19 : 77;
+      rise(tl, r, at); count(tl, $('.age', r), age, at + .3, { from, d: 1.6 }); pop(tl, $$('.chip', r.nextElementSibling), at + 1.7, { s: .1 }); });
+    slam(tl, $('.k', el), 1 + rows.length * gap + .3); return stop; } });
 
 /* 23. DUO */
 S.push({ id: 'duo', bg: 'var(--orange)', fg: 'var(--ink)', dark: true, dur: 11,
@@ -688,13 +737,13 @@ const PL = {
   susan: ['Drum & Bass (174 BPM)', '⚡', 'Median reply: 48 seconds. Admin powers: fully operational.', ['Ofc', 'Apparently my mashed potatoes are coming shaped like pears 🍐', 'Just think of it as glitter ✨'], '296 messages · fastest replier · 63 photos'],
   jeff: ['Breaking News Radio', '📻', '31 links, 18 of them Facebook. All essential reading.', ['You need to listen to this. It’s great', 'Interesting advice', 'Colander at the ready'], '258 messages · 55 conversations started'],
   emily: ['The Visual Album (Director’s Cut)', '🎬', 'Rowing, eclipses, fireworks: if it happened, it’s on video.', ['Iconic', 'Costa del Cambridge 🥵', 'Meet Robyn 🐾'], '169 messages · 23 videos · 62 photos'],
-  paul: ['Duets (feat. Maggie)', '💜', 'The only artist who regularly hands the mic to someone else.', ['Hi where are you?', 'Happy new year Holly and Penny, love Maggie ❤️', '🙄'], '151 messages · 61 photos · 12 videos'],
-  anna: ['Feel-Good Anthems', '✨', 'Amazing. Brilliant. Well done. Zero skips.', ['They looked amazing!', 'Hot hot hot', 'Yeeeo. Good luck!!!!'], '136 messages · 50 photos · peak hour 8am'],
+  paul: ['Duets (feat. Maggie)', '💜', 'The only artist who regularly hands the mic to someone else.', ['Happy new year Holly and Penny, love Maggie ❤️', 'The lowest flying (and shortest) kite you may have ever seen', '🙄'], '151 messages · 61 photos · 12 videos'],
+  anna: ['Feel-Good Anthems', '✨', 'Amazing. Brilliant. Well done. Zero skips.', ['They looked amazing!', 'I’m struggling to juggle Classic FM with the lunar flyby', 'Yeeeo. Good luck!!!!'], '136 messages · 50 photos · peak hour 8am'],
   annie: ['Café Acoustic (Freshly Brewed)', '☕', 'Now serving lattes to John and matchas to Granny.', ['Thank you everyone! ☺️', '🙌', 'I didn’t lose… never been happier! 😆'], '129 messages · 53 photos · 10 🙌'],
   ben: ['Call-In Radio: The Question Hour', '❓', 'One in five messages is a question. Usually mid-match.', ['What is happening!', 'To who???', 'Any more scores?'], '76 messages · 16 questions'],
   libby: ['Enjoy! (The Good Vibes Edit)', '🥂', 'Short, sweet and always signed off with an “Enjoy”.', ['Enjoy', 'Lovely photo, enjoy', 'Brilliant Annie'], '65 messages · 11 enjoys'],
   geri: ['Emoji Pop 💕', '💕', '1.55 emojis per message. Every single 💕 in the chat.', ['Brilliant Jack….well done ⭐️', 'Poster girl 💕🐶', 'Ladies who lunch 😋'], '63 messages · 20 💕'],
-  adam: ['Stadium Rock (Turned Up to 11)', '🤘', 'Most exclamation marks per message!!!! By a distance!!!!', ['Huge!!!! Congrats', 'No way!!!!!!!', 'So jealous'], '54 messages · 0.85 ! per message'],
+  adam: ['Stadium Rock (Turned Up to 11)', '🤘', 'Most exclamation marks per message!!!! By a distance!!!!', ['Huge!!!! Congrats', 'No way!!!!!!!', 'Proud to have played my part'], '54 messages · 44 exclamation marks'],
   david: ['Rare B-Sides', '💿', 'Only 36 releases this year. Every one a collector’s item.', ['Thanks everyone 😁', 'Is that AI 😂?', 'Zoom in for a fastnet race'], '36 messages · 6 😁'] };
 function plCard(id) { if (id === 'family') return `<div class="pl" style="--c:var(--yellow)"><div class="cov" style="background:conic-gradient(from 200deg at 60% 60%,#FAE62D,#F8715F,#F037A5,#A0A0F4,#67CFD6,#CDF564,#FAE62D)"><div class="rings"></div><div class="em">☀️</div><div class="who" style="color:var(--ink)">The whole band</div><div class="yr">2026 · 14 ARTISTS</div><div class="sheen"></div></div>
     <div class="info"><div class="label">The family playlist</div><h2>Nice Day For It</h2><p>The 2026 family mix. 3,227 tracks, 264 sold-out shows, 151 happy birthdays, and one cow in the Lagan.</p>
@@ -761,7 +810,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 const imgs = ['newyear', 'cow', 'montbretia', 'schull2', 'champagne', 'schull1', 'schull5', 'schull7', 'schull3'].map(k => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = `media/${k}.jpg`; }));
 Promise.race([Promise.all([document.fonts.load('900 40px Archivo'), document.fonts.load('800 20px Figtree'), document.fonts.ready, ...imgs]), new Promise(r => setTimeout(r, 4000))])
   .then(() => { gsap.to('#loading', { autoAlpha: 0, duration: .4, onComplete: () => $('#loading').remove() }); go(+(new URLSearchParams(location.search).get('s') || 0)); });
-window.__wrapped = { go, S, get cur() { return cur; } };
+window.__wrapped = { go, S, Music, get cur() { return cur; } };
 })();
 </script>
 </body>
