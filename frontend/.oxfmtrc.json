@@ -12,5 +12,6 @@
       "style",
       "unknown"
     ]
-  }
+  },
+  "ignorePatterns": ["public/wrapped-*/**"]
 }
