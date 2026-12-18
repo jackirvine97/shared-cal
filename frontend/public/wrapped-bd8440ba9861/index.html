@@ -164,6 +164,12 @@ canvas.cv{position:absolute;inset:0;width:100%;height:100%;display:block}
 .book .cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 45%,rgba(0,0,0,.65))}
 .book .ttl{position:absolute;left:8%;right:8%;top:7%;z-index:2;color:#fff;font:900 calc(7.6*var(--u))/.88 Archivo;font-stretch:80%;letter-spacing:-.03em;text-transform:uppercase}
 .book .by{position:absolute;left:8%;right:8%;bottom:6%;z-index:2;color:var(--yellow);font:800 calc(3*var(--u))/1.2 Figtree;letter-spacing:.1em;text-transform:uppercase}
+.two{display:flex;gap:calc(6*var(--u))}.two>div{display:flex;align-items:flex-end;gap:calc(1.8*var(--u))}.two .mega{font-size:calc(24*var(--u))}.two .lead{padding-bottom:calc(1.4*var(--u));font-size:calc(4.2*var(--u))}
+.vs{display:grid;grid-template-columns:1fr 1fr;column-gap:calc(5*var(--u))}
+.vs .hd{display:flex;align-items:center;gap:calc(2.4*var(--u));font:900 calc(9*var(--u))/1 Archivo;font-stretch:75%}.vs .hd .av{--s:calc(12*var(--u))}
+.vs .rl{grid-column:1/-1;font:800 calc(2.7*var(--u))/1 Figtree;letter-spacing:.14em;text-transform:uppercase;opacity:.55;border-top:1px solid rgba(255,255,255,.16);padding-top:calc(2.2*var(--u));margin-top:calc(3*var(--u));margin-bottom:calc(1.3*var(--u))}
+.vs .c b{display:block;font:900 calc(6.6*var(--u))/1 Archivo;font-stretch:70%}.vs .c i{display:block;font:600 normal calc(3*var(--u))/1.25 Figtree;opacity:.72;margin-top:calc(.8*var(--u))}
+.xover{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:calc(4*var(--u));padding:calc(3.6*var(--u)) calc(4*var(--u))}.xover .body{margin-top:calc(1.6*var(--u))}
 .vip{align-self:flex-start;display:inline-flex;align-items:center;gap:calc(3*var(--u));background:var(--ink);color:var(--blush);padding:calc(2.2*var(--u)) calc(4*var(--u)) calc(2.2*var(--u)) calc(3*var(--u));border-radius:calc(3*var(--u));transform:rotate(-3deg);box-shadow:0 10px 24px rgba(0,0,0,.22)}
 .vip b{font:900 calc(9*var(--u))/1 Archivo;font-stretch:80%;color:var(--yellow);letter-spacing:.02em;border-right:2px dashed rgba(255,255,255,.3);padding-right:calc(3*var(--u))}
 .vip span{font:800 calc(3*var(--u))/1.3 Figtree;letter-spacing:.1em;text-transform:uppercase}
@@ -584,12 +590,12 @@ S.push({ id: 'star', bg: 'var(--blush)', fg: 'var(--ink)', dark: true, dur: 11,
     <div class="label">The breakout stars</div>
     <p class="lead mt2 l1">Your biggest stars of 2026 were…</p>
     <h2 class="disp mt3 t" style="font-size:calc(17*var(--u))">Maggie<br>&amp; Patrick.</h2>
-    <div class="mt2" style="display:flex;align-items:flex-end;gap:calc(2.4*var(--u))"><div class="mega num" style="font-size:calc(30*var(--u))">0</div><div class="lead" style="padding-bottom:calc(2*var(--u))">mentions<br>between them</div></div>
+    <div class="mt2 two"><div><div class="mega num n1">0</div><div class="lead">Maggie<br>mentions</div></div><div><div class="mega num n2">0</div><div class="lead">Patrick<br>mentions</div></div></div>
     <div class="vip mt2"><b>VIP</b><span>Official chat VIPs<br>Access all areas · 2026 tour</span></div>
     <div class="grow"></div>
     <p class="body k">Braces off for Maggie 💪 (“Keep er lit Maggie”). A dinosaur chocolate cake for Patrick’s birthday. And a stack of messages signed “love Maggie” and “love Patrick”.</p>
     <p class="small mt2 k2">Runners-up: Holly & Penny, 32 mentions. Not bad for two dogs.</p></div>`,
-  build(tl, el) { drift($$('.blob', el)); lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .3); slam(tl, $('.t', el), 1.5, { from: 3 }); count(tl, $('.num', el), 98, 2, { d: 1.3 }); tl.from($('.vip', el), { scale: 0, rotation: -25, duration: .7, ease: 'back.out(1.8)' }, 3);
+  build(tl, el) { drift($$('.blob', el)); lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .3); slam(tl, $('.t', el), 1.5, { from: 3 }); count(tl, $('.n1', el), 75, 2, { d: 1.3 }); count(tl, $('.n2', el), 23, 2.3, { d: 1.1 }); tl.from($('.vip', el), { scale: 0, rotation: -25, duration: .7, ease: 'back.out(1.8)' }, 3);
     tl.call(() => FX.burst({ n: 90, y: .45, colors: ['#F037A5', '#fff', '#FAE62D', '#CFF6FC'] }), null, 1.8); lines(tl, $('.k', el), 3.2); lines(tl, $('.k2', el), 4.2); } });
 
 /* 18. STORYLINES */
@@ -697,6 +703,25 @@ S.push({ id: 'duo', bg: 'var(--orange)', fg: 'var(--ink)', dark: true, dur: 11,
     <div class="tr2" style="display:flex;gap:calc(1.6*var(--u));flex-wrap:wrap"><span class="chip">93 weather reports between them</span><span class="chip">47% of Granny’s replies go to John</span><span class="chip">1,267 messages combined</span></div></div>`,
   build(tl, el) { lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .2); tl.from($('.d1', el), { x: -300, duration: .9, ease: 'expo.out' }, .6).from($('.d2', el), { x: 300, duration: .9, ease: 'expo.out' }, .6);
     spinStar(tl, $('.duo .star', el), 1.3); tl.call(() => FX.burst({ n: 60, y: .3, v: 7 }), null, 1.4); slam(tl, $('.t', el), 1.6); count(tl, $('.num', el), 235, 2.2, { d: 1.3 }); pop(tl, $$('.tr2 .chip', el), 3.4, { s: .15 }); } });
+
+/* 23b. ANNA & ANNIE */
+S.push({ id: 'aside', bg: 'var(--pitch)', dur: 14,
+  html: () => { const R = [['Words per message', ['3.3', 'The shortest in the chat'], ['7.0', 'Second only to Paul']],
+      ['Prime time', ['Mornings', '38% before noon'], ['Evenings', '47% after 6pm']],
+      ['Signature word', ['“Amazing”', '×5'], ['“Unbelievable”', '×4']],
+      ['Signature move', ['11 birthday wishes', 'Never misses one'], ['🙌 ×10', 'Plus “Thank you everyone!” ×4']]];
+    return `<div class="pad">
+    <div class="label" style="color:var(--ice)">Double A-side</div>
+    <p class="lead mt1 l1">Almost the same name. Completely different sound.</p>
+    <div class="vs mt2"><div class="hd ha">${av('anna')}<span style="color:${P.anna.color}">Anna</span></div><div class="hd hb">${av('annie')}<span style="color:${P.annie.color}">Annie</span></div>
+    ${R.map(([l, a, b]) => `<div class="rl">${l}</div><div class="c ca"><b style="color:${P.anna.color}">${a[0]}</b><i>${a[1]}</i></div><div class="c cb"><b style="color:${P.annie.color}">${b[0]}</b><i>${b[1]}</i></div>`).join('')}</div>
+    <div class="grow"></div>
+    <div class="xover"><span class="label">The crossover · 9 Feb</span><p class="body">Annie gets voted Inclusion Sec of the Edinburgh Uni Women’s Hockey Club 🏑. Two minutes later, Anna: “Amazing Annie well done!”</p></div></div>`; },
+  build(tl, el) { lines(tl, $('.label', el), .1); lines(tl, $('.l1', el), .25);
+    tl.from($('.ha', el), { x: -260, duration: .9, ease: 'expo.out' }, .7).from($('.hb', el), { x: 260, duration: .9, ease: 'expo.out' }, .7);
+    $$('.rl', el).forEach((r, i) => { const at = 1.6 + i * 1.5; tl.from(r, { autoAlpha: 0, y: 10, duration: .4 }, at);
+      tl.from(r.nextElementSibling, { x: -80, autoAlpha: 0, duration: .7, ease: 'expo.out' }, at + .15).from(r.nextElementSibling.nextElementSibling, { x: 80, autoAlpha: 0, duration: .7, ease: 'expo.out' }, at + .5); });
+    tl.from($('.xover', el), { y: 120, autoAlpha: 0, rotation: -3, duration: .9, ease: 'expo.out' }, 8); tl.call(() => FX.burst({ n: 70, y: .8, colors: [P.anna.color, P.annie.color, '#fff'] }), null, 8.4); } });
 
 /* 24. PLACE */
 S.push({ id: 'place', bg: 'var(--sky)', dur: 9,
