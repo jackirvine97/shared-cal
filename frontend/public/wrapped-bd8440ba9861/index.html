@@ -694,7 +694,7 @@ S.push({ id: 'age', bg: 'var(--ink)', dur: 13,
     <p class="lead mt1 l1">Age is just a number. So don’t take this personally.</p>
     ${ids.map(id => `<div class="agebox ab" data-id="${id}">${av(id)}<div><div class="label" style="opacity:.7">${id === viewer ? 'Your chat age' : P[id].name + '’s chat age'}</div><div class="age" style="color:${P[id].color}">0</div></div></div>
     <div class="mt1 ch" style="display:flex;gap:calc(1.4*var(--u));flex-wrap:wrap">${AGE[id][1].map(c => `<span class="chip">${c}</span>`).join('')}</div>`).join('')}
-    <div class="grow"></div>${(() => { const more = ['granny', 'paul', 'adam', 'geri', 'ben', 'susan'].filter(m => !ids.includes(m)).slice(0, ids.length === 3 ? 3 : 4);
+    <div class="grow"></div>${(() => { const more = ['paul', 'anna', 'adam', 'granny', 'geri', 'ben'].filter(m => !ids.includes(m)).slice(0, ids.length === 3 ? 3 : 4);
       return `<div class="label mt2" style="opacity:.6">Also on tour</div><div class="minis mt1" style="grid-template-columns:repeat(${more.length},1fr)">${more.map(m => `<div class="mini" data-id="${m}">${av(m)}<div><b style="color:${P[m].color}">0</b><i>${P[m].name}</i></div></div>`).join('')}</div>`; })()}
     <p class="body k mt2">We don’t make the rules.</p></div>`; },
   build(tl, el) { const stop = contour($('.cv', el), { colors: ['#A0A0F4', '#6f6fd8', '#3b3b8f'], ring: 3.4, cx: .82, cy: .3, levels: 12, step: .36, alpha: (k, N) => .55 - k / N * .4, lw: () => 1.4 });
