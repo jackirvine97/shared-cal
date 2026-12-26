@@ -48,7 +48,9 @@ export function SettingsPage({ me, onBack }: { me: User; onBack: () => void }) {
             }
             if (result.moved_to !== null) {
               const target = categories.find((c) => c.id === result.moved_to)
-              toast(`Deleted “${category.name}” · ${n} moved to ${target?.name ?? 'another category'}`)
+              toast(
+                `Deleted “${category.name}” · ${n} moved to ${target?.name ?? 'another category'}`,
+              )
               return
             }
             setRecentlyMoved({ ids: new Set(result.moved_event_ids), from: category.name })

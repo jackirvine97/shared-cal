@@ -17,7 +17,9 @@ export function parseHolidays(feed: Feed | null): Record<string, string> {
   for (const { date, title, notes } of events) {
     const validDate = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date)
     if (!validDate || typeof title !== 'string' || !title) {
-      throw new Error(`Unexpected bank holiday in the GOV.UK feed: ${JSON.stringify({ date, title })}`)
+      throw new Error(
+        `Unexpected bank holiday in the GOV.UK feed: ${JSON.stringify({ date, title })}`,
+      )
     }
     holidays[date] = typeof notes === 'string' && notes ? `${title} (${notes})` : title
   }

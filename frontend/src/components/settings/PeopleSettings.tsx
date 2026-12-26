@@ -42,7 +42,8 @@ function PersonRow({
   const [picking, setPicking] = useState(false)
 
   const update = useMutation({
-    mutationFn: (patch: { display_name?: string; color?: string }) => api.updateUser(user.id, patch),
+    mutationFn: (patch: { display_name?: string; color?: string }) =>
+      api.updateUser(user.id, patch),
     onSuccess: (fresh) => {
       if (isMe) qc.setQueryData(keys.me, fresh)
       void qc.invalidateQueries({ queryKey: keys.users })

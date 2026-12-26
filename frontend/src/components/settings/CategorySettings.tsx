@@ -106,7 +106,8 @@ function CategoryRow({ category, others, isFirst, isLast, onMove, onDeleted, onE
   const count = category.event_count
 
   const update = useMutation({
-    mutationFn: (patch: { name?: string; color?: string }) => api.updateCategory(category.id, patch),
+    mutationFn: (patch: { name?: string; color?: string }) =>
+      api.updateCategory(category.id, patch),
     onSuccess: () => invalidatePlans(qc),
     onError: (err) => {
       setName(category.name)
@@ -214,7 +215,10 @@ function CategoryRow({ category, others, isFirst, isLast, onMove, onDeleted, onE
                   <button
                     key={o.id ?? 'other'}
                     type="button"
-                    className={cls('cat-option cat-option--sm', moveTo === o.id && 'cat-option--on')}
+                    className={cls(
+                      'cat-option cat-option--sm',
+                      moveTo === o.id && 'cat-option--on',
+                    )}
                     style={{ '--c': o.color } as CSSProperties}
                     aria-pressed={moveTo === o.id}
                     onClick={() => setMoveTo(o.id)}

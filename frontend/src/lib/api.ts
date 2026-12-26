@@ -68,8 +68,7 @@ export const api = {
       method: 'DELETE',
     }),
 
-  events: (start: string, end: string) =>
-    request<CalEvent[]>(`/events?start=${start}&end=${end}`),
+  events: (start: string, end: string) => request<CalEvent[]>(`/events?start=${start}&end=${end}`),
   createEvent: (body: EventInput) => request<CalEvent>('/events', json('POST', body)),
   updateEvent: (id: number, body: Partial<EventInput>) =>
     request<CalEvent>(`/events/${id}`, json('PATCH', body)),

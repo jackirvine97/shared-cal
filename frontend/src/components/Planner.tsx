@@ -1,4 +1,11 @@
-import { type CSSProperties, type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  type CSSProperties,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 
 import { MONTH_COLORS } from '../lib/colors'
 import { MONTHS, formatDayMonthYear, keyOf, monthOf } from '../lib/dates'
@@ -127,7 +134,9 @@ export function Planner({
         catById={catById}
         userById={userById}
         onOpenEvent={(id) => setPanel({ kind: 'event', id, fromDay: panel.day })}
-        onAdd={() => setPanel({ kind: 'new', start: panel.day, end: panel.day, fromDay: panel.day })}
+        onAdd={() =>
+          setPanel({ kind: 'new', start: panel.day, end: panel.day, fromDay: panel.day })
+        }
         onPlanRange={() => {
           setRangeAnchor(panel.day)
           close()
@@ -185,14 +194,22 @@ export function Planner({
         {eventsQuery.isError && (
           <div className="banner" role="alert">
             Couldn’t load the planner.
-            <button type="button" className="btn btn--sm" onClick={() => void eventsQuery.refetch()}>
+            <button
+              type="button"
+              className="btn btn--sm"
+              onClick={() => void eventsQuery.refetch()}
+            >
               Try again
             </button>
           </div>
         )}
         {month !== null && (
           <div className="month-nav" style={{ '--month': MONTH_COLORS[month] } as CSSProperties}>
-            <button type="button" className="btn btn--ghost btn--sm" onClick={() => closeMonth(month)}>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              onClick={() => closeMonth(month)}
+            >
               <Icon name="back" size={16} />
               {year}
             </button>
@@ -234,7 +251,9 @@ export function Planner({
         />
         <p className="hint hint--desktop">
           Tip: drag across days to plan a trip · <kbd>N</kbd> new · <kbd>←</kbd> <kbd>→</kbd> change{' '}
-          {month === null ? 'year · click a month’s name to open it' : 'month · Esc back to the year'}
+          {month === null
+            ? 'year · click a month’s name to open it'
+            : 'month · Esc back to the year'}
         </p>
       </main>
 

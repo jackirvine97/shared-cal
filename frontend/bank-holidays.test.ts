@@ -25,7 +25,9 @@ describe('parseHolidays', () => {
   })
 
   it('refuses entries it does not recognise', () => {
-    const feed = { 'england-and-wales': { events: [{ date: '25/12/2026', title: 'Christmas Day' }] } }
+    const feed = {
+      'england-and-wales': { events: [{ date: '25/12/2026', title: 'Christmas Day' }] },
+    }
     expect(() => parseHolidays(feed)).toThrow()
   })
 })
