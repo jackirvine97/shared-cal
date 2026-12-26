@@ -4,7 +4,7 @@ import os
 import sys
 
 from shared_cal.config import get_settings
-from shared_cal.security import hash_password
+from shared_cal.security import hash_password, hash_token, new_session_token
 from shared_cal.store import Store, UsernameTaken
 
 DEFAULT_CATEGORIES = [
@@ -83,6 +83,12 @@ def cmd_set_password(args: argparse.Namespace) -> None:
     print(f"Password updated for {user.username} in {store.table.name}.")
 
 
+def cmd_create_api_key(args: argparse.Namespace) -> None:
+    api_key = new_session_token()
+    _store(args).save_api_key(args.name, hash_token(api_key))
+    print(api_key)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(prog="shared-cal")
     parser.add_argument(
@@ -102,6 +108,12 @@ def main() -> None:
     p = sub.add_parser("set-password", help="Reset a user's password")
     p.add_argument("username")
     p.set_defaults(func=cmd_set_password)
+
+    p = sub.add_parser(
+        "create-api-key", help="Print a key that can read the calendar, replacing any old one"
+    )
+    p.add_argument("name", help="The program that will use it, e.g. hub")
+    p.set_defaults(func=cmd_create_api_key)
 
     args = parser.parse_args()
     args.func(args)

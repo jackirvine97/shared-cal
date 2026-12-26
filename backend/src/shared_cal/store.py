@@ -223,6 +223,14 @@ class Store:
     def delete_session(self, session_id: str) -> None:
         self.table.delete_item(Key={"pk": "SESSION", "sk": session_id})
 
+    # API keys
+
+    def save_api_key(self, name: str, key_hash: str) -> None:
+        self.table.put_item(Item={"pk": "API_KEY", "sk": name, "key_hash": key_hash})
+
+    def is_api_key(self, key_hash: str) -> bool:
+        return any(item["key_hash"] == key_hash for item in self._query("API_KEY"))
+
     # Categories
 
     def list_categories(self) -> list[Category]:

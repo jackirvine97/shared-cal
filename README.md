@@ -34,6 +34,13 @@ uv run shared-cal [--env prd] create-user <username> --name <Name> --color '#d45
 uv run shared-cal [--env prd] set-password <username>
 ```
 
+Another program can read the calendar with an API key, sent as the `X-API-Key` header. It can't change
+anything. Making a new key for the same program stops its old one working.
+
+```bash
+uv run shared-cal [--env prd] create-api-key <program>
+```
+
 ## Release
 
 Pushes to `main` deploy dev. To release to prd, tag `main` with the next
