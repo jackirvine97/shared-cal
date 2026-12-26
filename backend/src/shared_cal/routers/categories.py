@@ -1,9 +1,9 @@
 from collections import Counter
 from collections.abc import Iterable
 
-from fastapi import APIRouter, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 
-from shared_cal.deps import DB, CurrentUser
+from shared_cal.deps import DB, CurrentUser, require_reader
 from shared_cal.schemas import (
     CategoryDeleted,
     CategoryIn,
@@ -36,8 +36,8 @@ def _with_counts(db: DB, categories: Iterable[Category]) -> list[CategoryOut]:
     ]
 
 
-@router.get("", response_model=list[CategoryOut])
-def list_categories(db: DB, _: CurrentUser) -> list[CategoryOut]:
+@router.get("", response_model=list[CategoryOut], dependencies=[Depends(require_reader)])
+def list_categories(db: DB) -> list[CategoryOut]:
     return _with_counts(db, db.list_categories())
 
 

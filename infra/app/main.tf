@@ -45,10 +45,9 @@ locals {
   # roles that carry it.
   app_boundary_arn = "arn:aws:iam::${local.account_id}:policy/ci/app-boundary"
 
-  # Made by hand, so the URL never passes through Terraform or CI. Until it exists, nothing is posted:
-  #   aws ssm put-parameter --type SecureString --name /shared-cal-<env>/telegram-post-url \
-  #     --value 'https://api.telegram.org/bot<token>/sendMessage?chat_id=<chat id>'
-  telegram_post_url_param = "/${local.name}/telegram-post-url"
+  # Holds TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, both SecureStrings. Made by hand, so they never
+  # pass through Terraform or CI. Until both exist, nothing is posted.
+  telegram_ssm_folder = "/${local.name}/"
 }
 
 # ── Database ──────────────────────────────────────────────────────────────────
@@ -92,7 +91,7 @@ resource "aws_cloudwatch_log_group" "api" {
 }
 
 # The API's identity in AWS: write its own logs, read and write its own table, and read its Telegram
-# URL, nothing else.
+# bot's details, nothing else.
 resource "aws_iam_role" "api" {
   name                 = "${local.name}-api"
   path                 = "/app/"
@@ -137,7 +136,7 @@ resource "aws_iam_role_policy" "api" {
       {
         Effect   = "Allow"
         Action   = "ssm:GetParameter"
-        Resource = "arn:aws:ssm:${var.aws_region}:${local.account_id}:parameter${local.telegram_post_url_param}"
+        Resource = "arn:aws:ssm:${var.aws_region}:${local.account_id}:parameter${local.telegram_ssm_folder}TELEGRAM_*"
       },
       {
         Effect    = "Allow"
@@ -173,7 +172,7 @@ resource "aws_lambda_function" "api" {
       SHARED_CAL_COOKIE_SECURE = "true"
       SHARED_CAL_WEB_DIR       = "/var/task/web" # where Lambda unpacks the zip
 
-      SHARED_CAL_TELEGRAM_POST_URL_PARAM = local.telegram_post_url_param
+      SHARED_CAL_TELEGRAM_SSM_FOLDER = local.telegram_ssm_folder
     }
   }
 

@@ -34,6 +34,16 @@ uv run shared-cal [--env prd] create-user <username> --name <Name> --color '#d45
 uv run shared-cal [--env prd] set-password <username>
 ```
 
+Another program can read the calendar with an API key, sent as the `X-API-Key` header. It can't change
+anything. Making a new key for the same program stops its old one working.
+
+```bash
+uv run shared-cal [--env prd] create-api-key <program>
+```
+
+New events are posted to a Telegram chat. Save the bot's token and the chat's ID as SecureStrings in
+Parameter Store: `/shared-cal-<env>/TELEGRAM_BOT_TOKEN` and `/shared-cal-<env>/TELEGRAM_CHAT_ID`.
+
 ## Release
 
 Pushes to `main` deploy dev. To release to prd, tag `main` with the next

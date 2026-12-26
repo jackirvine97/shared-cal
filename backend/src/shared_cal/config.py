@@ -29,8 +29,8 @@ class Settings(BaseSettings):
     # bundles it into the Lambda; unset locally, where Vite serves the app.
     web_dir: Path | None = None
 
-    # SSM parameter holding the URL that posts to a Telegram chat. Set in AWS; new events go there.
-    telegram_post_url_param: str | None = None
+    # SSM folder holding TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID. Set in AWS, to post new events.
+    telegram_ssm_folder: str | None = None
 
 
 @lru_cache

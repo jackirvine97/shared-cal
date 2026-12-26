@@ -15,32 +15,36 @@ log = logging.getLogger(__name__)
 class TelegramChat:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
-        self._url: str | None = None
+        self._bot: tuple[str, str] | None = None
 
     @property
     def enabled(self) -> bool:
-        return bool(self._settings.telegram_post_url_param)
+        return bool(self._settings.telegram_ssm_folder)
 
-    def _post_url(self) -> str | None:
-        if self._url is None and self.enabled:
+    def _token_and_chat_id(self) -> tuple[str, str] | None:
+        if self._bot is None and self.enabled:
             s = self._settings
             session = boto3.Session(profile_name=s.aws_profile or None, region_name=s.aws_region)
+            ssm = session.client("ssm")
+
+            def read(name: str) -> str:
+                param = ssm.get_parameter(Name=s.telegram_ssm_folder + name, WithDecryption=True)
+                return param["Parameter"]["Value"]
+
             try:
-                param = session.client("ssm").get_parameter(
-                    Name=s.telegram_post_url_param, WithDecryption=True
-                )
-                self._url = param["Parameter"]["Value"]
+                self._bot = read("TELEGRAM_BOT_TOKEN"), read("TELEGRAM_CHAT_ID")
             except (BotoCoreError, ClientError) as err:
-                log.warning("No Telegram URL, so no update was posted: %s", err)
-        return self._url
+                log.warning("No Telegram bot or chat, so no update was posted: %s", err)
+        return self._bot
 
     def post(self, text: str) -> None:
-        url = self._post_url()
-        if url is None:
+        bot = self._token_and_chat_id()
+        if bot is None:
             return
+        token, chat_id = bot
         request = urllib.request.Request(
-            url,
-            data=json.dumps({"text": text}).encode(),
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            data=json.dumps({"chat_id": chat_id, "text": text}).encode(),
             headers={"Content-Type": "application/json", "User-Agent": "shared-cal"},
         )
         try:

@@ -14,13 +14,12 @@ from shared_cal.store import Event
 
 from .conftest import REGION
 
-PARAM = "/shared-cal-test/telegram-post-url"
-POST_URL = "https://telegram.test/bot1:token/sendMessage?chat_id=-100"
+SSM_FOLDER = "/shared-cal-test/"
 
 
 @pytest.fixture
 def settings(settings: Settings) -> Settings:
-    return settings.model_copy(update={"telegram_post_url_param": PARAM})
+    return settings.model_copy(update={"telegram_ssm_folder": SSM_FOLDER})
 
 
 @pytest.fixture
@@ -36,10 +35,10 @@ def posts(monkeypatch: pytest.MonkeyPatch) -> list[urllib.request.Request]:
 
 
 @pytest.fixture
-def post_url(aws: None) -> None:
-    boto3.client("ssm", region_name=REGION).put_parameter(
-        Name=PARAM, Value=POST_URL, Type="SecureString"
-    )
+def telegram_bot(aws: None) -> None:
+    ssm = boto3.client("ssm", region_name=REGION)
+    for name, value in {"TELEGRAM_BOT_TOKEN": "1:token", "TELEGRAM_CHAT_ID": "-100"}.items():
+        ssm.put_parameter(Name=SSM_FOLDER + name, Value=value, Type="SecureString")
 
 
 def _create(client: TestClient, **body) -> None:
@@ -48,7 +47,7 @@ def _create(client: TestClient, **body) -> None:
 
 
 def test_posts_new_events_to_telegram(
-    jack: TestClient, post_url: None, posts: list[urllib.request.Request]
+    jack: TestClient, telegram_bot: None, posts: list[urllib.request.Request]
 ) -> None:
     liv_id = next(u["id"] for u in jack.get("/api/users").json() if u["username"] == "liv")
     _create(
@@ -62,9 +61,10 @@ def test_posts_new_events_to_telegram(
     )
 
     [request] = posts
-    assert request.full_url == POST_URL
+    assert request.full_url == "https://api.telegram.org/bot1:token/sendMessage"
     assert request.get_header("User-agent") == "shared-cal"
     assert json.loads(request.data) == {
+        "chat_id": "-100",
         "text": "Jack added Dentist for Liv · Wed 9 Jun 2027, 09:30–10:00",
     }
 
@@ -89,7 +89,7 @@ def test_describes_ranges_and_yearly_plans() -> None:
     )
 
 
-def test_saves_the_event_without_a_post_url(
+def test_saves_the_event_without_a_telegram_bot(
     jack: TestClient, posts: list[urllib.request.Request]
 ) -> None:
     _create(jack, start_date="2027-03-10", end_date="2027-03-14")
@@ -97,7 +97,7 @@ def test_saves_the_event_without_a_post_url(
 
 
 def test_saves_the_event_when_telegram_is_down(
-    jack: TestClient, post_url: None, monkeypatch: pytest.MonkeyPatch
+    jack: TestClient, telegram_bot: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def urlopen(request: urllib.request.Request, timeout: float):
         raise urllib.error.URLError("unreachable")

@@ -1,8 +1,8 @@
 from datetime import date
 
-from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 
-from shared_cal.deps import DB, CurrentUser, Telegram
+from shared_cal.deps import DB, CurrentUser, Telegram, require_reader
 from shared_cal.notify import event_added
 from shared_cal.schemas import (
     YEARLY_TOO_LONG,
@@ -56,10 +56,9 @@ def _check_references(db: DB, category_id: int | None, person_id: int | None) ->
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown person")
 
 
-@router.get("", response_model=list[EventOut])
+@router.get("", response_model=list[EventOut], dependencies=[Depends(require_reader)])
 def list_events(
     db: DB,
-    _: CurrentUser,
     start: date = Query(description="First day of the window (inclusive)"),
     end: date = Query(description="Last day of the window (inclusive)"),
 ) -> list[EventOut]:
