@@ -44,6 +44,10 @@ locals {
   # Made by infra/account. Caps what the API's role can ever do, and the deploy role may only create
   # roles that carry it.
   app_boundary_arn = "arn:aws:iam::${local.account_id}:policy/ci/app-boundary"
+
+  # Holds TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, both SecureStrings. Made by hand, so they never
+  # pass through Terraform or CI. Until both exist, nothing is posted.
+  telegram_ssm_folder = "/${local.name}/"
 }
 
 # ── Database ──────────────────────────────────────────────────────────────────
@@ -86,7 +90,8 @@ resource "aws_cloudwatch_log_group" "api" {
   retention_in_days = 30
 }
 
-# The API's identity in AWS: write its own logs and read and write its own table, nothing else.
+# The API's identity in AWS: write its own logs, read and write its own table, and read its Telegram
+# bot's details, nothing else.
 resource "aws_iam_role" "api" {
   name                 = "${local.name}-api"
   path                 = "/app/"
@@ -128,6 +133,17 @@ resource "aws_iam_role_policy" "api" {
         ]
         Resource = aws_dynamodb_table.main.arn
       },
+      {
+        Effect   = "Allow"
+        Action   = "ssm:GetParameter"
+        Resource = "arn:aws:ssm:${var.aws_region}:${local.account_id}:parameter${local.telegram_ssm_folder}TELEGRAM_*"
+      },
+      {
+        Effect    = "Allow"
+        Action    = "kms:Decrypt"
+        Resource  = "arn:aws:kms:${var.aws_region}:${local.account_id}:key/*"
+        Condition = { StringEquals = { "kms:ViaService" = "ssm.${var.aws_region}.amazonaws.com" } }
+      },
     ]
   })
 }
@@ -155,6 +171,8 @@ resource "aws_lambda_function" "api" {
       SHARED_CAL_TABLE_NAME    = aws_dynamodb_table.main.name
       SHARED_CAL_COOKIE_SECURE = "true"
       SHARED_CAL_WEB_DIR       = "/var/task/web" # where Lambda unpacks the zip
+
+      SHARED_CAL_TELEGRAM_SSM_FOLDER = local.telegram_ssm_folder
     }
   }
 

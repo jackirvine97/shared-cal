@@ -38,6 +38,8 @@ target-version = "py313"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+# Update messages use en dashes for ranges ("Wed 10 Mar – Sun 14 Mar").
+allowed-confusables = ["–"]
 
 [tool.ruff.lint.flake8-bugbear]
 # FastAPI's dependency-injection idiom puts Depends()/Query() calls in argument defaults.

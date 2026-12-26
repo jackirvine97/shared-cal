@@ -29,6 +29,9 @@ class Settings(BaseSettings):
     # bundles it into the Lambda; unset locally, where Vite serves the app.
     web_dir: Path | None = None
 
+    # SSM folder holding TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID. Set in AWS, to post new events.
+    telegram_ssm_folder: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:

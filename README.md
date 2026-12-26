@@ -41,6 +41,9 @@ anything. Making a new key for the same program stops its old one working.
 uv run shared-cal [--env prd] create-api-key <program>
 ```
 
+New events are posted to a Telegram chat. Save the bot's token and the chat's ID as SecureStrings in
+Parameter Store: `/shared-cal-<env>/TELEGRAM_BOT_TOKEN` and `/shared-cal-<env>/TELEGRAM_CHAT_ID`.
+
 ## Release
 
 Pushes to `main` deploy dev. To release to prd, tag `main` with the next
