@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import Depends, HTTPException, Request, Response, status
 
 from shared_cal.config import Settings
-from shared_cal.notify import DiscordWebhook
+from shared_cal.notify import TelegramChat
 from shared_cal.security import hash_token
 from shared_cal.store import Store, User, utcnow
 
@@ -17,13 +17,13 @@ def get_settings(request: Request) -> Settings:
     return request.app.state.settings
 
 
-def get_discord(request: Request) -> DiscordWebhook:
-    return request.app.state.discord
+def get_telegram(request: Request) -> TelegramChat:
+    return request.app.state.telegram
 
 
 DB = Annotated[Store, Depends(get_db)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
-Discord = Annotated[DiscordWebhook, Depends(get_discord)]
+Telegram = Annotated[TelegramChat, Depends(get_telegram)]
 
 
 def set_session_cookie(response: Response, token: str, settings: Settings) -> None:

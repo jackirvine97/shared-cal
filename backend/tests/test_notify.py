@@ -14,13 +14,13 @@ from shared_cal.store import Event
 
 from .conftest import REGION
 
-PARAM = "/shared-cal-test/discord-webhook-url"
-WEBHOOK = "https://discord.test/api/webhooks/1/token"
+PARAM = "/shared-cal-test/telegram-post-url"
+POST_URL = "https://telegram.test/bot1:token/sendMessage?chat_id=-100"
 
 
 @pytest.fixture
 def settings(settings: Settings) -> Settings:
-    return settings.model_copy(update={"discord_webhook_param": PARAM})
+    return settings.model_copy(update={"telegram_post_url_param": PARAM})
 
 
 @pytest.fixture
@@ -36,9 +36,9 @@ def posts(monkeypatch: pytest.MonkeyPatch) -> list[urllib.request.Request]:
 
 
 @pytest.fixture
-def webhook(aws: None) -> None:
+def post_url(aws: None) -> None:
     boto3.client("ssm", region_name=REGION).put_parameter(
-        Name=PARAM, Value=WEBHOOK, Type="SecureString"
+        Name=PARAM, Value=POST_URL, Type="SecureString"
     )
 
 
@@ -47,8 +47,8 @@ def _create(client: TestClient, **body) -> None:
     assert res.status_code == 201, res.text
 
 
-def test_posts_new_events_to_discord(
-    jack: TestClient, webhook: None, posts: list[urllib.request.Request]
+def test_posts_new_events_to_telegram(
+    jack: TestClient, post_url: None, posts: list[urllib.request.Request]
 ) -> None:
     liv_id = next(u["id"] for u in jack.get("/api/users").json() if u["username"] == "liv")
     _create(
@@ -62,11 +62,10 @@ def test_posts_new_events_to_discord(
     )
 
     [request] = posts
-    assert request.full_url == WEBHOOK
+    assert request.full_url == POST_URL
     assert request.get_header("User-agent") == "shared-cal"
     assert json.loads(request.data) == {
-        "content": "Jack added **Dentist** for Liv · Wed 9 Jun 2027, 09:30–10:00",
-        "allowed_mentions": {"parse": []},
+        "text": "Jack added Dentist for Liv · Wed 9 Jun 2027, 09:30–10:00",
     }
 
 
@@ -82,23 +81,23 @@ def test_describes_ranges_and_yearly_plans() -> None:
         repeats_yearly=True,
     )
 
-    assert event_added(trip, "Liv", None) == "Liv added **Lisbon** · Wed 10 Mar – Sun 14 Mar 2027"
-    assert event_added(nye, "Jack", None) == "Jack added **NYE** · Wed 30 Dec 2026 – Sat 2 Jan 2027"
+    assert event_added(trip, "Liv", None) == "Liv added Lisbon · Wed 10 Mar – Sun 14 Mar 2027"
+    assert event_added(nye, "Jack", None) == "Jack added NYE · Wed 30 Dec 2026 – Sat 2 Jan 2027"
     assert (
         event_added(bday, "Jack", None)
-        == "Jack added **Liv's birthday** · Sun 2 May 2027, 19:00 · every year"
+        == "Jack added Liv's birthday · Sun 2 May 2027, 19:00 · every year"
     )
 
 
-def test_saves_the_event_without_a_webhook_url(
+def test_saves_the_event_without_a_post_url(
     jack: TestClient, posts: list[urllib.request.Request]
 ) -> None:
     _create(jack, start_date="2027-03-10", end_date="2027-03-14")
     assert posts == []
 
 
-def test_saves_the_event_when_discord_is_down(
-    jack: TestClient, webhook: None, monkeypatch: pytest.MonkeyPatch
+def test_saves_the_event_when_telegram_is_down(
+    jack: TestClient, post_url: None, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     def urlopen(request: urllib.request.Request, timeout: float):
         raise urllib.error.URLError("unreachable")

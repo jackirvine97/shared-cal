@@ -12,42 +12,42 @@ from shared_cal.store import Event
 log = logging.getLogger(__name__)
 
 
-class DiscordWebhook:
+class TelegramChat:
     def __init__(self, settings: Settings) -> None:
         self._settings = settings
         self._url: str | None = None
 
     @property
     def enabled(self) -> bool:
-        return bool(self._settings.discord_webhook_param)
+        return bool(self._settings.telegram_post_url_param)
 
-    def _webhook_url(self) -> str | None:
+    def _post_url(self) -> str | None:
         if self._url is None and self.enabled:
             s = self._settings
             session = boto3.Session(profile_name=s.aws_profile or None, region_name=s.aws_region)
             try:
                 param = session.client("ssm").get_parameter(
-                    Name=s.discord_webhook_param, WithDecryption=True
+                    Name=s.telegram_post_url_param, WithDecryption=True
                 )
                 self._url = param["Parameter"]["Value"]
             except (BotoCoreError, ClientError) as err:
-                log.warning("No Discord webhook URL, so no update was posted: %s", err)
+                log.warning("No Telegram URL, so no update was posted: %s", err)
         return self._url
 
     def post(self, text: str) -> None:
-        url = self._webhook_url()
+        url = self._post_url()
         if url is None:
             return
         request = urllib.request.Request(
             url,
-            data=json.dumps({"content": text, "allowed_mentions": {"parse": []}}).encode(),
+            data=json.dumps({"text": text}).encode(),
             headers={"Content-Type": "application/json", "User-Agent": "shared-cal"},
         )
         try:
             with urllib.request.urlopen(request, timeout=5):
                 pass
         except OSError as err:
-            log.warning("Couldn't post the update to Discord: %s", err)
+            log.warning("Couldn't post the update to Telegram: %s", err)
 
 
 def _day(day: date, with_year: bool = True) -> str:
@@ -64,7 +64,7 @@ def _when(event: Event) -> str:
 
 def event_added(event: Event, author: str, person: str | None) -> str:
     parts = [
-        f"{author} added **{event.title}**" + (f" for {person}" if person else ""),
+        f"{author} added {event.title}" + (f" for {person}" if person else ""),
         _when(event),
     ]
     if event.repeats_yearly:

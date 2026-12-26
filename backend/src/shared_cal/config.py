@@ -29,8 +29,8 @@ class Settings(BaseSettings):
     # bundles it into the Lambda; unset locally, where Vite serves the app.
     web_dir: Path | None = None
 
-    # SSM parameter holding a Discord webhook URL. Set in AWS; new events are posted there.
-    discord_webhook_param: str | None = None
+    # SSM parameter holding the URL that posts to a Telegram chat. Set in AWS; new events go there.
+    telegram_post_url_param: str | None = None
 
 
 @lru_cache
