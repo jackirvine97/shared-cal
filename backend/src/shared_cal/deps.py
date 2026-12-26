@@ -57,3 +57,10 @@ def current_user(request: Request, response: Response, db: DB, settings: AppSett
 
 
 CurrentUser = Annotated[User, Depends(current_user)]
+
+
+def require_reader(request: Request, response: Response, db: DB, settings: AppSettings) -> None:
+    """Let in anyone who is signed in, and programs that send an API key."""
+    api_key = request.headers.get("X-API-Key")
+    if not api_key or not db.is_api_key(hash_token(api_key)):
+        current_user(request, response, db, settings)

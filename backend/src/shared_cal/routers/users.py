@@ -1,14 +1,14 @@
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status
 
-from shared_cal.deps import DB, CurrentUser
+from shared_cal.deps import DB, CurrentUser, require_reader
 from shared_cal.schemas import UserOut, UserPatch
 from shared_cal.store import User
 
 router = APIRouter(prefix="/api/users", tags=["users"])
 
 
-@router.get("", response_model=list[UserOut])
-def list_users(db: DB, _: CurrentUser) -> list[User]:
+@router.get("", response_model=list[UserOut], dependencies=[Depends(require_reader)])
+def list_users(db: DB) -> list[User]:
     return db.list_users()
 
 
