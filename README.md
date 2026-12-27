@@ -34,7 +34,8 @@ uv run shared-cal [--env prd] create-user <username> --name <Name> --color '#d45
 uv run shared-cal [--env prd] set-password <username>
 ```
 
-Another program can read the calendar with an API key, sent as the `X-API-Key` header. It can't change
+Another program can read the calendar and add events with an API key, sent as the `X-API-Key` header.
+When it adds one, it says who for (`POST /api/events?added_by_id=<user>`). It can't change or delete
 anything. Making a new key for the same program stops its old one working.
 
 ```bash
