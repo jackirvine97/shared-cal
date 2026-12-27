@@ -1,7 +1,7 @@
 from datetime import timedelta
 from typing import Annotated
 
-from fastapi import Depends, HTTPException, Request, Response, status
+from fastapi import Depends, HTTPException, Query, Request, Response, status
 
 from shared_cal.config import Settings
 from shared_cal.notify import TelegramChat
@@ -65,8 +65,33 @@ def current_user(request: Request, response: Response, db: DB, settings: AppSett
 CurrentUser = Annotated[User, Depends(current_user)]
 
 
+def _has_api_key(request: Request, db: Store) -> bool:
+    api_key = request.headers.get("X-API-Key")
+    return bool(api_key) and db.is_api_key(hash_token(api_key))
+
+
 def require_reader(request: Request, response: Response, db: DB, settings: AppSettings) -> None:
     """Let in anyone who is signed in, and programs that send an API key."""
-    api_key = request.headers.get("X-API-Key")
-    if not api_key or not db.is_api_key(hash_token(api_key)):
+    if not _has_api_key(request, db):
         current_user(request, response, db, settings)
+
+
+def event_author(
+    request: Request,
+    response: Response,
+    db: DB,
+    settings: AppSettings,
+    added_by_id: int | None = Query(
+        default=None, description="The user a program is adding the event for"
+    ),
+) -> User:
+    """Return who is adding an event: whoever is signed in, or the user a program names."""
+    if not _has_api_key(request, db):
+        return current_user(request, response, db, settings)
+    user = db.get_user(added_by_id) if added_by_id is not None else None
+    if user is None:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Unknown added_by_id")
+    return user
+
+
+EventAuthor = Annotated[User, Depends(event_author)]

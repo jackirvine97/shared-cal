@@ -110,7 +110,7 @@ def main() -> None:
     p.set_defaults(func=cmd_set_password)
 
     p = sub.add_parser(
-        "create-api-key", help="Print a key that can read the calendar, replacing any old one"
+        "create-api-key", help="Print a key that can read and add events, replacing any old one"
     )
     p.add_argument("name", help="The program that will use it, e.g. hub")
     p.set_defaults(func=cmd_create_api_key)

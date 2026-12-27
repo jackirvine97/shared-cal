@@ -2,7 +2,7 @@ from datetime import date
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 
-from shared_cal.deps import DB, CurrentUser, Telegram, require_reader
+from shared_cal.deps import DB, CurrentUser, EventAuthor, Telegram, require_reader
 from shared_cal.notify import event_added
 from shared_cal.schemas import (
     YEARLY_TOO_LONG,
@@ -95,7 +95,7 @@ def retag_events(body: RetagRequest, db: DB, user: CurrentUser) -> RetagResult:
 
 @router.post("", response_model=EventOut, status_code=status.HTTP_201_CREATED)
 def create_event(
-    body: EventIn, db: DB, user: CurrentUser, telegram: Telegram, tasks: BackgroundTasks
+    body: EventIn, db: DB, user: EventAuthor, telegram: Telegram, tasks: BackgroundTasks
 ) -> Event:
     _check_references(db, body.category_id, body.person_id)
     event = db.create_event(**body.model_dump(), created_by_id=user.id, updated_by_id=user.id)
