@@ -69,6 +69,19 @@ def test_posts_new_events_to_telegram(
     }
 
 
+@pytest.mark.parametrize(("flag", "expected_posts"), [("true", 1), ("false", 0)])
+def test_whoever_adds_an_event_can_choose_not_to_post_it(
+    jack: TestClient,
+    telegram_bot: None,
+    posts: list[urllib.request.Request],
+    flag: str,
+    expected_posts: int,
+) -> None:
+    event = {"title": "Lisbon", "start_date": "2027-03-10", "end_date": "2027-03-14"}
+    added = jack.post(f"/api/events?post_to_telegram={flag}", json=event)
+    assert (added.status_code, len(posts)) == (201, expected_posts)
+
+
 def test_describes_ranges_and_yearly_plans() -> None:
     trip = Event(id=1, title="Lisbon", start_date=date(2027, 3, 10), end_date=date(2027, 3, 14))
     nye = Event(id=2, title="NYE", start_date=date(2026, 12, 30), end_date=date(2027, 1, 2))

@@ -95,11 +95,18 @@ def retag_events(body: RetagRequest, db: DB, user: CurrentUser) -> RetagResult:
 
 @router.post("", response_model=EventOut, status_code=status.HTTP_201_CREATED)
 def create_event(
-    body: EventIn, db: DB, user: EventAuthor, telegram: Telegram, tasks: BackgroundTasks
+    body: EventIn,
+    db: DB,
+    user: EventAuthor,
+    telegram: Telegram,
+    tasks: BackgroundTasks,
+    post_to_telegram: bool = Query(
+        default=True, description="Whether to post the new event to the Telegram chat"
+    ),
 ) -> Event:
     _check_references(db, body.category_id, body.person_id)
     event = db.create_event(**body.model_dump(), created_by_id=user.id, updated_by_id=user.id)
-    if telegram.enabled:
+    if post_to_telegram and telegram.enabled:
         person = db.get_user(event.person_id) if event.person_id else None
         text = event_added(event, user.display_name, person.display_name if person else None)
         tasks.add_task(telegram.post, text)
