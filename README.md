@@ -43,7 +43,8 @@ uv run shared-cal [--env prd] create-api-key <program>
 ```
 
 New events are posted to a Telegram chat, unless the request adds `post_to_telegram=false`. Save the
-bot's token and the chat's ID as SecureStrings in Parameter Store: `/shared-cal-<env>/TELEGRAM_BOT_TOKEN` and `/shared-cal-<env>/TELEGRAM_CHAT_ID`.
+bot's token and the chat's ID as SecureStrings in Parameter Store:
+`/shared-cal-<env>/TELEGRAM_BOT_TOKEN` and `/shared-cal-<env>/TELEGRAM_CHAT_ID`.
 
 ## Release
 
